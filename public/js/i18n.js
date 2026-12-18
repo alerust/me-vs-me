@@ -43,11 +43,13 @@ const en = {
   few: 'One workout so far.', fewText: 'Log the same lifts again in Hevy and your first race appears here.',
   none: 'No workouts in Hevy yet.', noneText: 'Log one in Hevy, then come back. In the meantime, here is a sample.',
   err: {
-    denied: 'You said no on Hevy’s screen, so nothing was connected.', state: 'The sign-in took too long or started in another tab. Try again.',
+    denied: 'You said no on Hevy’s screen, so nothing was connected.', state: 'That sign-in has expired. Press Connect Hevy again.',
     token: 'Hevy did not complete the sign-in. Try again in a minute.', setup: 'This copy of the app has no Hevy keys yet. See the README.',
     expired: 'Your Hevy connection has ended. Connect again to continue.', limit: 'Hevy is getting too many requests. Try again in five minutes.',
     net: 'No connection. Showing your last saved workouts.', netNone: 'Hevy did not answer. Check your connection and try again.',
   },
+  here: 'Connect it here?', hereText: (u) => `Hevy brought you back to this browser, not the one you started in. Connect ${u} here and use Me vs Me from this browser.`, hereYes: 'Connect here', account: 'your account',
+  homeNote: 'You opened Me vs Me from the Home Screen. Hevy finishes in your browser, so that is where your races will be.',
   consent: 'Before you connect', consentGo: 'Continue to Hevy',
   consentList: [
     'Me vs Me asks for one permission: read your workouts. It cannot change or delete anything in Hevy.',
@@ -112,11 +114,13 @@ const it = {
   few: 'Per ora un solo allenamento.', fewText: 'Ripeti gli stessi esercizi su Hevy e qui compare la tua prima gara.',
   none: 'Su Hevy non c’è ancora nessun allenamento.', noneText: 'Registrane uno su Hevy e torna qui. Intanto, ecco un esempio.',
   err: {
-    denied: 'Hai rifiutato nella schermata di Hevy, quindi non è stato collegato nulla.', state: 'L’accesso è durato troppo o è partito da un’altra scheda. Riprova.',
+    denied: 'Hai rifiutato nella schermata di Hevy, quindi non è stato collegato nulla.', state: 'Quell’accesso è scaduto. Premi di nuovo Collega Hevy.',
     token: 'Hevy non ha completato l’accesso. Riprova tra un minuto.', setup: 'Questa copia dell’app non ha ancora le chiavi di Hevy. Guarda il README.',
     expired: 'Il collegamento con Hevy è finito. Collega di nuovo per continuare.', limit: 'Hevy sta ricevendo troppe richieste. Riprova tra cinque minuti.',
     net: 'Nessuna connessione. Vedi gli ultimi allenamenti salvati.', netNone: 'Hevy non ha risposto. Controlla la connessione e riprova.',
   },
+  here: 'Lo colleghi qui?', hereText: (u) => `Hevy ti ha riportato in questo browser, non in quello da cui sei partito. Collega ${u} qui e usa Me vs Me da questo browser.`, hereYes: 'Collega qui', account: 'il tuo account',
+  homeNote: 'Hai aperto Me vs Me dalla schermata Home. Hevy finisce nel browser, quindi le tue gare le trovi lì.',
   consent: 'Prima di collegare', consentGo: 'Continua su Hevy',
   consentList: [
     'Me vs Me chiede un solo permesso: leggere i tuoi allenamenti. Non può cambiare né cancellare niente su Hevy.',

@@ -222,8 +222,9 @@ function open(title, body, actions = '') {
 dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest('[data-close]')) dlg.close(); });
 const list = (a) => `<ul>${a.map((x) => `<li>${x}</li>`).join('')}</ul>`;
 const openHow = () => open(T.how, list(T.howList));
+const standalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 function openConsent() {
-  open(T.consent, list(T.consentList), `<a class="btn solid" style="display:grid;place-items:center;text-decoration:none" href="api/login">${T.consentGo}</a>`);
+  open(T.consent, (standalone() ? `<p><b>${T.homeNote}</b></p>` : '') + list(T.consentList), `<a class="btn solid" style="display:grid;place-items:center;text-decoration:none" href="api/login">${T.consentGo}</a>`);
 }
 function openSettings() {
   const needs = S.workouts.some((w) => w.exercises.some((e) => E.ADDED.has(e.id) || E.ASSISTED.has(e.id)));
@@ -330,6 +331,21 @@ document.addEventListener('visibilitychange', async () => {
   const got = await sync(Math.max(6, Math.ceil(S.workouts.length / 10)), true);
   if (got === null) { use('demo', demo()); chrome(); show(); } else if (got && !dlg.open) show();
 });
+/** The sign-in came back to a different browser: say whose account it is, and ask. */
+async function askHere() {
+  const r = await fetch('api/confirm').catch(() => null);
+  if (!r?.ok) return say(T.err.state);
+  const { user } = await r.json();
+  open(T.here, `<p>${T.hereText(`<b>${esc(user ?? T.account)}</b>`)}</p>`, `<button class="btn" id="no">${T.cancel}</button><button class="btn solid" id="yes">${T.hereYes}</button>`);
+  $('#no').onclick = () => { fetch('api/confirm', { method: 'DELETE' }).catch(() => {}); dlg.close(); };
+  $('#yes').onclick = async (e) => {
+    e.target.disabled = true;
+    const ok = await fetch('api/confirm', { method: 'POST' }).then((x) => x.ok, () => false);
+    if (!ok) { dlg.close(); return say(T.err.state); }
+    store.set('data', null);
+    location.replace('./');
+  };
+}
 async function start() {
   const q = new URLSearchParams(location.search);
   if (q.size) history.replaceState(null, '', location.pathname + location.hash);
@@ -346,7 +362,8 @@ async function start() {
     chrome(); show();
   } else { use('demo', demo()); chrome(); show(); }
   const err = q.get('error');
-  if (err) say(T.err[err] ?? T.err.token);
+  if (q.has('confirm')) askHere();
+  else if (err && S.source !== 'hevy') say(T.err[err] ?? T.err.token); // already connected? then nothing is wrong
 }
 start();
 document.fonts?.ready.then(() => { if (!raf) paint(); });

@@ -45,7 +45,7 @@ Built for **Hevy Labs 2026**, category **Data visualization**. Independent proje
 
 ## How it is built
 
-Plain JavaScript modules, no framework, no build step, no dependencies. The drawing is canvas. Four small functions on Vercel handle sign-in and pass the workouts through.
+Plain JavaScript modules, no framework, no build step, no dependencies. The drawing is canvas. A few small functions on Vercel handle sign-in and pass the workouts through.
 
 ```
 public/js/engine.js   scoring, pure functions, all tested
@@ -53,7 +53,7 @@ public/js/stage.js    the plates, the race line, the story image
 public/js/app.js      screens
 public/js/demo.js     the sample lifter
 lib/hevy.js           OAuth, encrypted session, Hevy calls
-api/                  login, callback, workouts, logout, setup
+api/                  login, callback, confirm, workouts, logout, setup
 ```
 
 Built with AI assistance (Claude), which the Hevy Labs rules allow. Type: [Archivo](https://github.com/Omnibus-Type/Archivo), SIL Open Font License.
@@ -63,7 +63,7 @@ Built with AI assistance (Claude), which the Hevy Labs rules allow. Type: [Archi
 Node 20 or later, nothing to install.
 
 ```bash
-npm test                # 24 tests, including the whole sign-in against a pretend Hevy
+npm test                # 27 tests, including the whole sign-in against a pretend Hevy
 MOCK=1 npm run dev      # http://localhost:3000, with that pretend Hevy
 ```
 

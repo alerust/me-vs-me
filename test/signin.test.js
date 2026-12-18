@@ -50,6 +50,35 @@ test('a forged or reused callback is refused', async () => {
   assert.equal((await j.go(APP + '/api/callback?code=x&state=wrong')).headers.get('location'), '/?error=state');
   assert.equal((await jar().go(APP + '/api/callback?code=x')).headers.get('location'), '/?error=state');
 });
+test('finished in another browser: the person is asked, and nothing happens without a yes', async () => {
+  const a = jar(), b = jar();
+  const auth = await fetch((await a.go(APP + '/api/login')).headers.get('location'), { redirect: 'manual' });
+  assert.equal((await b.go(auth.headers.get('location'))).headers.get('location'), '/?confirm=1');
+  assert.equal((await b.go(APP + '/api/workouts')).status, 401, 'not connected yet');
+  assert.deepEqual(await (await b.go(APP + '/api/confirm')).json(), { user: 'jane_lifts' });
+  assert.equal((await b.go(APP + '/api/confirm', { method: 'POST' })).status, 200);
+  assert.equal((await b.go(APP + '/api/workouts')).status, 200);
+  assert.equal((await b.go(APP + '/api/confirm')).status, 404, 'asked once only');
+  // the same account again, in a browser where it is already connected: no need to ask
+  const again = await fetch((await a.go(APP + '/api/login')).headers.get('location'), { redirect: 'manual' });
+  assert.equal((await b.go(again.headers.get('location'))).headers.get('location'), '/');
+  assert.equal((await b.go(APP + '/api/workouts')).status, 200);
+});
+test('saying no in the other browser leaves nothing behind', async () => {
+  const a = jar(), b = jar();
+  const auth = await fetch((await a.go(APP + '/api/login')).headers.get('location'), { redirect: 'manual' });
+  await b.go(auth.headers.get('location'));
+  await b.go(APP + '/api/confirm', { method: 'DELETE' });
+  assert.equal(b.c.size, 0);
+});
+test('a sign-in older than ten minutes is refused', () => {
+  const real = Date.now, jarRes = { h: [], getHeader() { return this.h; }, setHeader(_, v) { this.h = v; } };
+  const state = H.newState(jarRes), req = { headers: { cookie: '' } };
+  assert.equal(H.checkState(req, jarRes, state), 'elsewhere');
+  Date.now = () => real() + 11 * 60e3;
+  try { assert.equal(H.checkState(req, jarRes, state), null); } finally { Date.now = real; }
+  assert.equal(H.checkState(req, jarRes, state.slice(0, -3) + 'abc'), null);
+});
 test('saying no on Hevy is not an error page', async () => {
   hevy.deny = true;
   assert.equal((await signIn(jar())).headers.get('location'), '/?error=denied');
