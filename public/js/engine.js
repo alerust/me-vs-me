@@ -178,16 +178,29 @@ export function season(sessions, bw = 75) {
   for (const r of races)
     for (const l of r.lifts) {
       if (l.status !== 'raced') continue;
-      const b = by.get(l.id) ?? { id: l.id, win: 0, loss: 0, even: 0, gaps: [] };
+      const b = by.get(l.id) ?? { id: l.id, win: 0, loss: 0, even: 0, gaps: [], seq: [] };
       b.title = l.title;
       b[l.verdict]++;
       b.gaps.push(l.gap);
+      b.seq.push(l.verdict);
+      b.time = r.session.time;
       by.set(l.id, b);
     }
   return {
     races, win: count('win'), loss: count('loss'), even: count('even'), streak,
     lifts: [...by.values()].filter((b) => b.gaps.length >= 3).sort((a, b) => b.gaps.length - a.gaps.length),
   };
+}
+
+/** Growing, stuck, slipping or up and down? Judged on the last five comparisons, so old history cannot hide today. */
+export function trend(lift, now) {
+  if (now - lift.time > 28 * DAY) return { kind: 'old' };
+  const last = lift.seq.slice(-5), of = last.length, n = (v) => last.filter((x) => x === v).length;
+  let run = 0;
+  while (run < lift.seq.length && lift.seq.at(-1 - run) === 'even') run++;
+  if (run >= 3) return { kind: 'flat', run };
+  for (const [v, kind] of [['win', 'up'], ['loss', 'down'], ['even', 'flat']]) if (n(v) / of >= 0.6) return { kind, n: n(v), of };
+  return { kind: 'mixed', of };
 }
 
 /**

@@ -118,7 +118,12 @@ li.done .big,li.done .alt{opacity:.45}
 .rec i{display:grid;place-items:center;min-width:26px;height:30px;font-style:normal;font-weight:700;font-size:15px;background:var(--up);color:var(--bg)}
 .rec i.s{background:var(--even);color:var(--ink)}
 .rec i.w{background:var(--down)}
-.times{flex:none;font-size:15px}
+.recd{gap:8px!important}
+.state{font-weight:700;font-size:17px}
+.state.up{color:var(--up)}.state.down{color:var(--down)}
+.sec .chip{border-color:var(--ink);min-height:46px}
+.sec .chip b{font-family:var(--wide);margin-right:4px}
+.sec .chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .key{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:14px}
 .key span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:7px;background:var(--c);vertical-align:-1px}
 .foot{padding:34px 0 20px;font-size:14.5px;color:var(--soft);display:grid;gap:10px}

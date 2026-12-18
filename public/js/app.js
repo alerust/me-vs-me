@@ -199,23 +199,36 @@ function viewSeason() {
   <div class="wrap">
     <div class="figs"><div><b>${num((z.win / z.races.length) * 100, 0)}%</b><span>${T.rate}</span></div><div><b>${z.streak}</b><span>${T.streak}</span></div><div><b>${gapText(best.total)}</b><span>${T.best}, ${date(best.session.time)}</span></div></div>
     ${grownSection(E.growth(S.sessions, S.bw))}
-    ${z.lifts.length ? `<section class="sec"><h2>${T.rivals}</h2><p class="soft">${T.rivalsText}</p>
-    <p class="key"><span style="--c:var(--up)">${T.won}</span><span style="--c:var(--even)">${T.drew}</span><span style="--c:var(--down)">${T.lostW}</span></p>
-    <ul class="lifts two">${z.lifts.map(recordRow).join('')}</ul>${z.lifts.length > CUT ? `<button class="btn all" data-all="recd">${T.grownAll(z.lifts.length)}</button>` : ''}</section>` : ''}
+    ${z.lifts.length ? `<section class="sec" id="trends"></section>` : ''}
     ${S.more ? `<p style="padding-top:20px"><button class="btn" id="more">${T.more}</button></p>` : ''}
   ${foot()}</div>`;
   const bars = $('.bars');
   bars.scrollLeft = bars.scrollWidth;
   document.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => { S.mode = 'last'; S.idx = +b.dataset.i; show('race'); }));
-  document.querySelectorAll('[data-all]').forEach((b) => (b.onclick = () => { document.querySelectorAll(`.${b.dataset.all}[hidden]`).forEach((x) => (x.hidden = false)); b.remove(); }));
+  if (z.lifts.length) drawTrends(z.lifts);
+  moreButtons();
   if ($('#more')) $('#more').onclick = async (e) => { e.target.disabled = true; e.target.textContent = T.loading + '…'; await sync(Math.ceil(S.workouts.length / 10) + 6); show('season'); };
 }
 const CUT = 8; // long lists start short
-const recordRow = (l, i) => {
-  const parts = [['b', l.win, T.won], ['s', l.even, T.drew], ['w', l.loss, T.lostW]].filter((x) => x[1]);
-  return `<li class="recd" ${i >= CUT ? 'hidden' : ''}><div class="row"><h3>${esc(l.title)}</h3><span class="soft times">${T.times(l.gaps.length)}</span></div>
-    <div class="rec" role="img" aria-label="${parts.map((x) => `${x[2]}: ${x[1]}`).join(', ')}">${parts.map(([c, n]) => `<i class="${c}" style="flex:${n}">${n}</i>`).join('')}</div></li>`;
-};
+/** Where every lift stands, in plain words, and what to try on the ones that stopped moving. */
+function drawTrends(lifts) {
+  const now = S.sessions.at(-1).time, groups = { up: [], flat: [], down: [], mixed: [], old: [] };
+  for (const l of lifts) { const t = E.trend(l, now); groups[t.kind].push({ l, t }); }
+  const kinds = Object.keys(groups).filter((k) => groups[k].length), cur = groups[S.trend]?.length ? S.trend : kinds[0];
+  $('#trends').innerHTML = `<h2>${T.rivals}</h2><p class="soft">${T.rivalsText}</p>
+    <div class="scroll">${kinds.map((k) => `<button class="chip ${k}" data-kind="${k}" aria-pressed="${k === cur}"><b>${groups[k].length}</b> ${T.trends[k]}</button>`).join('')}</div>
+    <ul class="lifts two">${groups[cur].map(({ l, t }, i) => trendRow(l, t, i)).join('')}</ul>${groups[cur].length > CUT ? `<button class="btn all" data-all="recd">${T.grownAll(groups[cur].length)}</button>` : ''}`;
+  document.querySelectorAll('[data-kind]').forEach((b) => (b.onclick = () => { S.trend = b.dataset.kind; const x = $('#trends .scroll').scrollLeft; drawTrends(lifts); $('#trends .scroll').scrollLeft = x; $(`[data-kind=${S.trend}]`).focus({ preventScroll: true }); }));
+  moreButtons();
+}
+function trendRow(l, t, i) {
+  const parts = [['b', 'win'], ['s', 'even'], ['w', 'loss']].filter(([, k]) => l[k]), words = parts.map(([, k]) => T.tally[k](l[k])).join(', ');
+  const g = t.kind === 'flat' || t.kind === 'down' || t.kind === 'mixed' ? E.target(S.sessions, l.id, S.bw, S.unit === 'lb' ? 5 / LB : 2.5) : null;
+  const go = g?.status === 'ok' && g.pick.kind !== 'hold' ? `<p>${T.tryThis(goalText(g.pick, g.weighted && g.pick.w > 0))}.</p>` : '';
+  return `<li class="recd" ${i >= CUT ? 'hidden' : ''}><h3>${esc(l.title)}</h3><p class="state ${t.kind}">${T.trend[t.kind](t, date(l.time, { day: 'numeric', month: 'long' }))}</p>${go}
+    <div class="rec" aria-hidden="true">${parts.map(([c, k]) => `<i class="${c}" style="flex:${l[k]}">${l[k]}</i>`).join('')}</div><p class="soft">${T.total(l.gaps.length)}: ${words}.</p></li>`;
+}
+const moreButtons = () => document.querySelectorAll('[data-all]').forEach((b) => (b.onclick = () => { document.querySelectorAll(`.${b.dataset.all}[hidden]`).forEach((x) => (x.hidden = false)); b.remove(); }));
 function grownSection(list) {
   if (!list.length) return '';
   const up = list.filter((g) => g.change > 0.01).length, start = Math.min(...list.map((g) => g.points[0].time));

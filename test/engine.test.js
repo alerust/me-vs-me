@@ -89,6 +89,14 @@ test('the race line ends exactly at the sum of the lifts', () => {
     if (r.points.length) near(r.points.at(-1).total, r.total);
   });
 });
+test('a lift is growing, stuck, slipping or set aside, judged on recent times', () => {
+  const now = +new Date(2026, 11, 1), t = (seq, days = 2) => E.trend({ seq: [...seq].map((c) => ({ w: 'win', e: 'even', l: 'loss' })[c]), time: now - days * 864e5 }, now);
+  assert.deepEqual(t('lllllwwewe'.slice(0, 9) + 'w'), { kind: 'up', n: 4, of: 5 });
+  assert.deepEqual(t('wwwweeee'), { kind: 'flat', run: 4 });
+  assert.equal(t('wwwwlllwl').kind, 'down');
+  assert.equal(t('wlewl').kind, 'mixed');
+  assert.equal(t('wwwww', 40).kind, 'old');
+});
 test('then and now: steady progress grows, a new machine starts a new story, one bad day proves nothing', () => {
   const run = (sets) => E.growth(E.toSessions(sets.map(([w, r], i) => work(i * 7, [lift('x', set(w, r))]))))[0];
   const g = run([[50, 8], [50, 9], [50, 10], [52.5, 8], [52.5, 9], [55, 8]]);

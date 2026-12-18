@@ -19,7 +19,7 @@ Built for **Hevy Labs 2026**, category **Data visualization**. Independent proje
 |---|---|
 | **Race** | Two weight plates roll through the workout, set by set. The solid one is you, the dashed one is past you, and the space between them is the gap in reps. Drag along the line to see any set. Race last time, or a month ago. |
 | **Next time** | Open it before you train. It guesses which workout is next and gives the smallest result that beats past you on each lift, scored with the same rules as the race. Works without signal. |
-| **Season** | Every workout as a win or a loss, your best set at the start against your best set now, and which lifts you keep winning. |
+| **Season** | Every workout as a win or a loss, your best set at the start against your best set now, and every lift sorted into growing, stuck or slipping, with what to try on the ones that stopped moving. |
 | **Share** | One tap makes a story-sized image of the result. |
 
 ## How it is scored
@@ -65,7 +65,7 @@ Built with AI assistance (Claude), which the Hevy Labs rules allow. Type: [Archi
 Node 20 or later, nothing to install.
 
 ```bash
-npm test                # 29 tests, including the whole sign-in against a pretend Hevy
+npm test                # 30 tests, including the whole sign-in against a pretend Hevy
 MOCK=1 npm run dev      # http://localhost:3000, with that pretend Hevy
 ```
 
