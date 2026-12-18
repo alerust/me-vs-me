@@ -1,0 +1,10 @@
+{
+  "name": "me-vs-me",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Race your last workout. An independent companion for Hevy.",
+  "license": "UNLICENSED",
+  "engines": { "node": ">=20" },
+  "scripts": { "dev": "node test/dev-server.js", "test": "node --test test/*.test.js" }
+}

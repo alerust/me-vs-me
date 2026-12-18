@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Me vs Me: privacy</title><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f5c400"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="app.css">
+<style>body{padding-bottom:40px}article{max-width:66ch;margin:0 auto;padding:26px 20px;display:grid;gap:14px}article h2{margin-top:14px}article ul{padding-left:20px;display:grid;gap:8px}article a{font-weight:650}</style></head>
+<body><header class="top"><a class="mark" href="./">Me vs Me</a></header>
+<article>
+<h1>Privacy</h1>
+<p>Short version: your workouts stay on your device, and there is no database. Updated 18 December 2026.</p>
+<h2>Who runs this</h2>
+<p>Me vs Me is made by Alessandro Rust, an independent developer in Italy, who is the data controller. It is not made, run or endorsed by Hevy. Questions or requests: <a href="https://github.com/alerust/me-vs-me/issues">open an issue on GitHub</a>.</p>
+<h2>What it reads, and why</h2>
+<ul>
+<li><b>Your Hevy workouts</b>: names, dates, exercises, sets, weights, reps, time and distance. They are needed to compare one workout with another, which is the only thing the app does. Permission: <code>read-workout</code>. The app cannot change or delete anything in Hevy.</li>
+<li><b>Your Hevy username</b>, to show which account is connected. Hevy also sends a profile picture address. The app discards it.</li>
+<li>Workout notes, descriptions and photos are dropped on the server and never reach the app.</li>
+</ul>
+<p>The legal basis is your consent, given when you connect. You can withdraw it at any time.</p>
+<h2>Where it is kept</h2>
+<ul>
+<li><b>On your device</b>: a copy of your recent workouts, your settings and your ticks, so the app opens without signal.</li>
+<li><b>In a cookie on your device</b>: the Hevy access tokens, encrypted, unreadable by page scripts, for up to 60 days.</li>
+<li><b>On the server</b>: nothing is stored. It passes your workouts from Hevy to your device. The hosting provider, Vercel, keeps short-lived technical logs such as IP address and time of request, and may process them outside the EU under its own safeguards.</li>
+</ul>
+<p>No ads, no analytics, no tracking. Your data is never sold, never combined with other people’s, and never used to train AI.</p>
+<h2>Delete everything</h2>
+<ul>
+<li><b>Settings, Disconnect</b> deletes the workouts, settings and cookie from your device straight away.</li>
+<li>To remove the permission as well, open Hevy, then your profile settings, then <b>Apps and AI plugins</b>.</li>
+</ul>
+<h2>Your rights</h2>
+<p>Under the GDPR you can ask for access, correction, deletion or a copy of your data, and you can complain to your data protection authority. In Italy that is the Garante per la protezione dei dati personali. Since nothing is stored on the server, what the app holds about you is already in your hands.</p>
+<p>The app is meant for Hevy users aged 16 or over. Scores and targets are arithmetic on your own logs, not medical or coaching advice.</p>
+<p><a href="./">Back to the race</a></p>
+</article></body></html>

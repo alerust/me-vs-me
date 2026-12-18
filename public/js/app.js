@@ -1,0 +1,341 @@
+import * as E from './engine.js';
+import { demo } from './demo.js';
+import { LANGS, pickLang, cap } from './i18n.js';
+import { drawRoad, drawTrace, drawStory } from './stage.js';
+
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const DAY = 864e5, LB = 2.2046226;
+const store = {
+  get(k, d = null) { try { return JSON.parse(localStorage.getItem('mvm.' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('mvm.' + k, JSON.stringify(v)); } catch { /* private mode or full: the app still works */ } },
+  clear() { try { Object.keys(localStorage).filter((k) => k.startsWith('mvm.')).forEach((k) => localStorage.removeItem(k)); } catch { /* nothing stored */ } },
+};
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+const S = { source: 'demo', workouts: [], sessions: [], user: null, more: false, idx: 0, mode: 'last', lang: pickLang(store.get('lang')), unit: store.get('unit'), bw: store.get('bw', 75), track: null, busy: false };
+let T = LANGS[S.lang], race = null, t = 0, raf = 0;
+
+/* ---------- words and numbers ---------- */
+const loc = () => (S.lang === 'it' ? 'it-IT' : /^en/i.test(navigator.language) ? navigator.language : 'en-GB');
+const num = (v, d = 1) => v.toLocaleString(loc(), { maximumFractionDigits: d });
+const weight = (kg) => (S.unit === 'lb' ? num(Math.round(kg * LB * 2) / 2) : num(kg, 2));
+const date = (ms, o = { day: 'numeric', month: 'short' }) => new Date(ms).toLocaleDateString(loc(), o);
+const midnight = (ms) => new Date(ms).setHours(0, 0, 0, 0);
+const gapText = (g) => (E.verdict(g) === 'even' ? T.evenLabel : (g > 0 ? '+' : '−') + Math.max(1, Math.round(Math.abs(g))));
+const setText = (s) => {
+  if (s.r == null) return s.s != null ? (s.s >= 60 ? `${Math.floor(s.s / 60)}:${String(Math.round(s.s % 60)).padStart(2, '0')}` : `${Math.round(s.s)} s`) : s.d != null ? `${num(s.d / 1000, 2)} km` : '–';
+  return s.w ? `${weight(s.w)}\u00a0×\u00a0${s.r}` : `×\u00a0${s.r}`;
+};
+function rivalName(r) {
+  if (r.mode !== 'last' || !r.rivalTime) return T.rival[r.mode];
+  const ago = Math.round((midnight(Date.now()) - midnight(r.rivalTime)) / DAY), day = date(r.rivalTime, { weekday: 'long' });
+  if (ago < 7) return T.rivalDay(day);
+  if (ago < 14) return S.lang === 'it' && day === 'domenica' ? 'il te di domenica scorsa' : T.rivalLastDay(day);
+  return T.rivalDate(date(r.rivalTime));
+}
+function headline(r) {
+  if (!r.raced) return T.noRace;
+  const who = rivalName(r), n = Math.max(1, Math.round(Math.abs(r.total)));
+  return r.verdict === 'even' ? T.even(who) : cap(T[r.verdict](who, n, T.reps(n)));
+}
+
+/* ---------- race tab ---------- */
+function viewRace() {
+  if (!S.sessions.length) return viewFew();
+  const s = S.sessions[S.idx];
+  race = E.race(S.sessions, S.idx, S.mode, S.bw);
+  const can = (m) => m === 'last' || E.race(S.sessions, S.idx, m, S.bw).raced > 0;
+  const won = (v) => race.lifts.filter((l) => l.verdict === v).length;
+  const raced = race.lifts.filter((l) => l.status === 'raced'), out = race.lifts.filter((l) => l.status !== 'raced');
+  $('#main').innerHTML = `
+  <section class="stage"><div class="wrap">
+    <div class="left">
+      <div class="pick">
+        <button class="btn round" id="prev" aria-label="${T.prev}" ${S.idx ? '' : 'disabled'}>${arrow(-1)}</button>
+        <div>${esc(s.title)}<small>${esc(date(s.time, { weekday: 'long', day: 'numeric', month: 'long' }))}</small></div>
+        <button class="btn round" id="next" aria-label="${T.next}" ${S.idx < S.sessions.length - 1 ? '' : 'disabled'}>${arrow(1)}</button>
+      </div>
+      <h1 class="head" id="head" aria-live="polite"></h1>
+      ${race.raced ? `<div class="acts"><button class="btn" id="replay">${T.skip}</button><button class="btn solid" id="share">${T.share}</button></div>` : `<p class="now">${T.noRaceText}</p>`}
+      <div class="modes" role="group">${Object.keys(T.modes).map((m) => `<button data-mode="${m}" aria-pressed="${m === S.mode}" ${can(m) ? '' : 'disabled'}>${T.modes[m]}</button>`).join('')}</div>
+      <p class="modehint">${T.modeHint[S.mode]}</p>
+    </div>
+    ${race.raced ? `<div class="right">
+      <canvas class="road" id="road" role="img"></canvas>
+      <p class="now" id="now"></p>
+      <div class="tracebox"><canvas id="trace" aria-hidden="true"></canvas><input type="range" id="scrub" min="0" max="${race.points.length}" step="0.05" value="0" aria-label="${T.scrub}"></div>
+    </div>` : ''}
+  </div></section>
+  <div class="wrap">
+  ${raced.length ? `<section class="sec"><h2>${T.lifts}</h2><p class="soft">${T.record(won('win'), won('loss'), won('even'))} ${T.legend}</p>
+    <ul class="lifts two">${raced.map(liftRow).join('')}</ul></section>` : ''}
+  ${out.length ? `<section class="sec"><h2>${T.out}</h2><ul class="out">${out.map((l) => `<li><h3>${esc(l.title)}</h3><p class="soft">${why(l)}</p></li>`).join('')}</ul></section>` : ''}
+  ${foot()}</div>`;
+  $('#prev').onclick = () => go(S.idx - 1);
+  $('#next').onclick = () => go(S.idx + 1);
+  document.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => { S.mode = b.dataset.mode; viewRace(); }));
+  if (!race.raced) { $('#head').textContent = T.noRace; return; }
+  $('#replay').onclick = () => (raf ? finish() : play());
+  $('#share').onclick = openShare;
+  $('#scrub').oninput = (e) => { stop(); t = +e.target.value; paint(); label(); };
+  still.matches ? finish() : play();
+}
+const arrow = (d) => `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="${d < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const why = (l) => (l.status === 'reset' ? (l.change == null ? T.why.resetPlain : T.why.reset(num(Math.abs(l.change) * 100, 0) + '%')) : T.why[l.status]);
+const liftRow = (l) => `<li><div class="row"><h3>${esc(l.title)}</h3><span class="gap ${l.verdict}">${gapText(l.gap)}</span></div>
+  <div class="sets">${l.pairs.map((p) => `<div><b class="${E.verdict(p.gap)}">${p.now ? setText(p.now) : '–'}</b><span>${p.then ? setText(p.then) : '–'}</span></div>`).join('')}</div>
+  <p class="soft">${T.lastWas}: ${esc(date(l.when, { weekday: 'short', day: 'numeric', month: 'short' }))}</p></li>`;
+
+function go(i) {
+  if (i < 0 || i >= S.sessions.length) return;
+  S.idx = i;
+  if (S.mode !== 'last' && !E.race(S.sessions, i, S.mode, S.bw).raced) S.mode = 'last';
+  viewRace();
+}
+function fit(c) {
+  const k = Math.min(3, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== Math.round(w * k) || c.height !== Math.round(h * k)) { c.width = Math.round(w * k); c.height = Math.round(h * k); }
+  const x = c.getContext('2d');
+  x.setTransform(k, 0, 0, k, 0, 0);
+  x.clearRect(0, 0, w, h);
+  return [x, w, h];
+}
+function paint() {
+  const road = $('#road'), trace = $('#trace');
+  if (!road || !race?.raced) return;
+  drawRoad(...fit(road), race, t, { k: 1 });
+  drawTrace(...fit(trace), race, t, { k: 1 });
+}
+function label() {
+  const n = race.points.length, done = t >= n, p = race.points[Math.min(n - 1, Math.max(0, Math.ceil(t) - 1))];
+  $('#head').textContent = done ? headline(race) : cap(T.vs(rivalName(race)));
+  $('#replay').textContent = raf ? T.skip : T.replay;
+  $('#scrub').value = t;
+  $('#scrub').setAttribute('aria-valuetext', `${p.title}, ${T.set(p.set)}, ${gapText(p.total)}`);
+  if (done) {
+    $('#road').setAttribute('aria-label', headline(race));
+    const top = race.lifts.filter((l) => l.status === 'raced').sort((a, b) => (race.total < 0 ? a.gap - b.gap : b.gap - a.gap))[0];
+    $('#now').innerHTML = E.verdict(top.gap) === 'even' ? '' : `<b>${esc((top.gap > 0 ? T.made : T.cost)(top.title, gapText(top.gap)))}</b>${T.shareOf(race.lifts.filter((l) => l.verdict === 'win').length, race.raced)}`;
+  } else {
+    const a = p.now ? setText(p.now) : T.missed, b = p.then ? setText(p.then) : T.extra;
+    $('#now').innerHTML = `<b>${esc(p.title)}, ${T.set(p.set)}</b>${a} <span aria-hidden="true">/</span> ${b}`;
+  }
+}
+function stop() { cancelAnimationFrame(raf); raf = 0; }
+function finish() { stop(); t = race.points.length; paint(); label(); }
+function play() {
+  stop();
+  const n = race.points.length, ms = Math.max(2600, Math.min(7000, n * 210)), r = race;
+  let from = null;
+  t = 0;
+  const tick = (now) => {
+    if (r !== race || !$('#road')) return stop();
+    from ??= now;
+    const k = Math.min(1, (now - from) / ms);
+    t = n * (k < 0.9 ? k : 0.9 + 0.1 * (1 - (1 - (k - 0.9) / 0.1) ** 2)); // ease over the line
+    if (k >= 1) return finish();
+    paint();
+    label();
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+  paint();
+  label();
+}
+
+/* ---------- next time ---------- */
+function viewNext() {
+  if (!S.sessions.length) return viewFew();
+  const { tracks, next } = E.rotation(S.sessions);
+  const cur = tracks.find((x) => x.session.id === S.track) ?? next;
+  const name = (x) => esc(x.title) + (x.twin ? ` (${date(x.session.time, { weekday: 'short' })})` : '');
+  const step = S.unit === 'lb' ? 5 / LB : 2.5;
+  const goals = cur.session.lifts.map((l) => ({ id: l.id, g: E.target(S.sessions, l.id, S.bw, step) })).filter((x) => x.g?.status === 'ok');
+  const rest = cur.session.lifts.length - goals.length;
+  const key = 'ticks.' + cur.session.id, ticks = new Set(store.get(key, []));
+  $('#main').innerHTML = `
+  <section class="banner"><div class="wrap"><h1>${T.nextTitle}</h1><p>${T.nextText}</p>
+    <div class="scroll">${tracks.map((x) => `<button class="chip" data-track="${esc(x.session.id)}" aria-pressed="${x === cur}">${name(x)}<small>${x === next ? T.probably : T.lastDone(date(x.session.time, { day: 'numeric', month: 'short' }))}</small></button>`).join('')}</div>
+  </div></section>
+  <div class="wrap"><section class="sec" style="padding-top:22px"><div class="row"><p class="soft" id="count"></p><button class="btn" id="clear" ${ticks.size ? '' : 'hidden'}>${T.clear}</button></div>
+  <ul class="lifts two">${goals.map(({ id, g }) => goalRow(id, g, ticks.has(id))).join('')}</ul>
+  <p class="soft">${T.care}${rest ? ` ${T.why.timed}` : ''}</p></section>${foot()}</div>`;
+  const count = () => { $('#count').textContent = T.ticked(goals.filter((x) => ticks.has(x.id)).length, goals.length); $('#clear').hidden = !ticks.size; };
+  count();
+  document.querySelectorAll('[data-track]').forEach((b) => (b.onclick = () => { S.track = b.dataset.track; const x = $('.scroll').scrollLeft; viewNext(); $('.scroll').scrollLeft = x; }));
+  document.querySelectorAll('.tick').forEach((b) => (b.onclick = () => {
+    const id = b.dataset.id, on = !ticks.has(id);
+    on ? ticks.add(id) : ticks.delete(id);
+    b.setAttribute('aria-pressed', on);
+    b.closest('li').classList.toggle('done', on);
+    store.set(key, [...ticks]);
+    count();
+  }));
+  $('#clear').onclick = () => { store.set(key, []); viewNext(); };
+}
+const goalText = (p, w) => `${w ? `${weight(p.w)} ${S.unit} × ` : '× '}${p.reps.every((r) => r === p.reps[0]) && p.kind !== 'hold' ? p.reps[0] + (p.reps.length > 1 ? `, ${p.reps.slice(1).join(', ')}` : '') : p.reps.join(', ')}`;
+function goalRow(id, g, on) {
+  const p = g.pick, w = g.weighted && p.w > 0, text = p.kind === 'up' ? (g.moveAt ? T.pickWhy.up(g.moveAt) : T.pickWhy.upPlain(Math.min(...g.last.filter((s) => s.t !== 'warmup' && s.w === Math.max(...g.last.map((x) => x.w ?? 0))).map((s) => s.r)))) : T.pickWhy[p.kind];
+  return `<li class="${on ? 'done' : ''}"><h3>${esc(g.title)}</h3><div class="goal"><p class="big">${goalText(p, w)}</p><p><span class="kind">${T.pick[p.kind]}.</span> <span class="soft">${text}</span></p>
+    <p class="alt">${T.lastWas}: ${g.last.map(setText).join(', ')}${g.alt ? `<br>${cap(T.or)} ${goalText(g.alt, g.weighted && g.alt.w > 0)}` : ''}</p>
+    <button class="tick" data-id="${esc(id)}" aria-pressed="${on}" aria-label="${T.tick}: ${esc(g.title)}"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></li>`;
+}
+
+/* ---------- season ---------- */
+function viewSeason() {
+  const z = E.season(S.sessions, S.bw);
+  if (!z.races.length) return viewFew();
+  const hi = Math.max(4, ...z.races.map((r) => r.total)), lo = Math.min(-4, ...z.races.map((r) => r.total)), H = 184, y = (v) => ((hi - v) / (hi - lo)) * H;
+  const best = z.races.reduce((a, b) => (b.total > a.total ? b : a));
+  let month = -1;
+  $('#main').innerHTML = `
+  <section class="banner" style="padding-bottom:16px"><div class="wrap"><h1>${T.seasonTitle(z.win, z.loss)}</h1><p>${T.seasonText(z.races.length, z.streak)}</p>
+    <div class="bars" tabindex="0" role="group" aria-label="${T.tabs[2]}"><div class="in">${z.races.map((r) => {
+      const m = new Date(r.session.time).getMonth(), tag = m !== month ? `<span>${date(r.session.time, { month: 'short' })}</span>` : '';
+      month = m;
+      const a = y(Math.max(0, r.total)), b = y(Math.min(0, r.total));
+      return `<button class="${r.total < 0 ? 'l' : ''}" data-i="${S.sessions.indexOf(r.session)}" style="--t:${a.toFixed(1)}px;--h:${Math.max(3, b - a).toFixed(1)}px" aria-label="${esc(r.session.title)}, ${date(r.session.time)}: ${gapText(r.total)}">${tag}</button>`;
+    }).join('')}</div></div></div></section>
+  <div class="wrap">
+    <div class="figs"><div><b>${num((z.win / z.races.length) * 100, 0)}%</b><span>${T.rate}</span></div><div><b>${z.streak}</b><span>${T.streak}</span></div><div><b>${gapText(best.total)}</b><span>${T.best}, ${date(best.session.time)}</span></div></div>
+    ${z.lifts.length ? `<section class="sec"><h2>${T.rivals}</h2><p class="soft">${T.rivalsText}</p>
+    <p class="key"><span style="--c:var(--ink)">${T.won}</span><span style="--c:var(--line)">${T.drew}</span><span style="--c:var(--down)">${T.lostW}</span></p>
+    <ul class="lifts two">${z.lifts.map((l) => `<li style="gap:8px"><div class="row"><h3>${esc(l.title)}</h3><span class="gap">${l.win}–${l.loss}</span></div><div class="rec">${[['', l.win], ['e', l.even], ['b', l.loss]].filter((x) => x[1]).map(([c, n]) => `<i class="${c}" style="flex:${n}"></i>`).join('')}</div></li>`).join('')}</ul></section>` : ''}
+    ${S.more ? `<p style="padding-top:20px"><button class="btn" id="more">${T.more}</button></p>` : ''}
+  ${foot()}</div>`;
+  const bars = $('.bars');
+  bars.scrollLeft = bars.scrollWidth;
+  document.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => { S.mode = 'last'; S.idx = +b.dataset.i; show('race'); }));
+  if ($('#more')) $('#more').onclick = async (e) => { e.target.disabled = true; e.target.textContent = T.loading + '…'; await sync(Math.ceil(S.workouts.length / 10) + 6); show('season'); };
+}
+function viewFew() {
+  $('#main').innerHTML = `<section class="banner"><div class="wrap"><h1>${S.sessions.length ? T.few : T.none}</h1><p>${S.sessions.length ? T.fewText : T.noneText}</p></div></section><div class="wrap">${foot()}</div>`;
+}
+
+/* ---------- shared pieces ---------- */
+const foot = () => `<footer class="foot"><nav><button type="button" data-open="how">${T.how}</button><a href="privacy.html">${T.privacy}</a><button type="button" data-open="settings">${T.settings}</button></nav><p>${T.indep}</p></footer>`;
+const dlg = $('#dialog');
+function open(title, body, actions = '') {
+  dlg.innerHTML = `<div class="dlg"><header><h2>${title}</h2><button class="btn round" data-close aria-label="${T.close}"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></header>${body}${actions ? `<div class="acts">${actions}</div>` : ''}</div>`;
+  if (!dlg.open) dlg.showModal();
+}
+dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest('[data-close]')) dlg.close(); });
+const list = (a) => `<ul>${a.map((x) => `<li>${x}</li>`).join('')}</ul>`;
+const openHow = () => open(T.how, list(T.howList));
+function openConsent() {
+  open(T.consent, list(T.consentList), `<a class="btn solid" style="display:grid;place-items:center;text-decoration:none" href="api/login">${T.consentGo}</a>`);
+}
+function openSettings() {
+  const needs = S.workouts.some((w) => w.exercises.some((e) => E.ADDED.has(e.id) || E.ASSISTED.has(e.id)));
+  open(T.settings, `
+    <label class="field">${T.lang}<select id="f-lang"><option value="en">English</option><option value="it">Italiano</option></select></label>
+    <label class="field">${T.unit}<select id="f-unit"><option value="kg">kg</option><option value="lb">lb</option></select></label>
+    ${needs ? `<label class="field"><span>${T.body}<small>${T.bodyText}</small></span><input id="f-bw" type="number" inputmode="decimal" min="30" max="250" step="0.5" value="${S.unit === 'lb' ? Math.round(S.bw * LB) : S.bw}"></label>` : ''}
+    ${S.source === 'hevy' && S.user ? `<p class="soft">${T.connectedAs(`<b>${esc(S.user)}</b>`)}</p>` : ''}`,
+    S.source === 'hevy' ? `<button class="btn" id="bye">${T.disconnect}</button>` : '');
+  $('#f-lang').value = S.lang;
+  $('#f-unit').value = S.unit;
+  $('#f-lang').onchange = (e) => { S.lang = e.target.value; T = LANGS[S.lang]; store.set('lang', S.lang); chrome(); show(); openSettings(); };
+  $('#f-unit').onchange = (e) => { S.unit = e.target.value; store.set('unit', S.unit); show(); };
+  if ($('#f-bw')) $('#f-bw').onchange = (e) => { const v = +e.target.value / (S.unit === 'lb' ? LB : 1); if (v >= 30 && v <= 250) { S.bw = Math.round(v * 10) / 10; store.set('bw', S.bw); show(); } };
+  if ($('#bye')) $('#bye').onclick = async () => { await fetch('api/logout', { method: 'POST' }).catch(() => {}); store.clear(); location.replace('./'); };
+}
+async function openShare() {
+  finish();
+  await Promise.all([document.fonts.load('40px "Archivo Wide"'), document.fonts.load('600 40px "Archivo"')]).catch(() => {});
+  const c = document.createElement('canvas'), raced = race.lifts.filter((l) => l.status === 'raced').sort((a, b) => b.gap - a.gap);
+  drawStory(c, race, { headline: headline(race), sub: `${race.session.title}, ${date(race.session.time, { day: 'numeric', month: 'long' })}`, rows: raced.slice(0, 3).map((l) => [l.title, gapText(l.gap)]), tag: T.shareTag });
+  const blob = await new Promise((r) => c.toBlob(r, 'image/png')), file = new File([blob], 'me-vs-me.png', { type: 'image/png' }), url = URL.createObjectURL(blob);
+  const can = !window.MVM_PREVIEW && navigator.canShare?.({ files: [file] });
+  open(T.share, `<img src="${url}" alt="${esc(headline(race))}"><p class="soft" style="text-align:center">${T.saveHint}</p>`,
+    window.MVM_PREVIEW ? '' : can ? `<button class="btn solid" id="do">${T.shareGo}</button>` : `<a class="btn solid" style="display:grid;place-items:center;text-decoration:none" href="${url}" download="me-vs-me.png">${T.save}</a>`);
+  if ($('#do')) $('#do').onclick = () => navigator.share({ files: [file] }).catch(() => {});
+  dlg.addEventListener('close', () => URL.revokeObjectURL(url), { once: true });
+}
+document.addEventListener('click', (e) => {
+  const o = e.target.closest('[data-open]')?.dataset.open;
+  if (o === 'how') openHow();
+  if (o === 'settings') openSettings();
+});
+
+function chrome() {
+  document.documentElement.lang = S.lang;
+  document.body.dataset.source = S.source;
+  $('#note').textContent = S.source === 'demo' ? T.sampleNote : S.source === 'preview' ? T.mineNote : S.user ? T.connectedAs(S.user) : '';
+  $('#connect').hidden = S.source !== 'demo';
+  $('#connect').textContent = T.connect;
+  $('#connect').onclick = openConsent;
+  $('#gear').setAttribute('aria-label', T.settings);
+  $('#gear').onclick = openSettings;
+  $('#tabs').innerHTML = ['race', 'next', 'season'].map((id, i) => `<button type="button" data-tab="${id}">${T.tabs[i]}</button>`).join('');
+  document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => show(b.dataset.tab)));
+}
+const TABS = { race: viewRace, next: viewNext, season: viewSeason };
+const tab = () => (TABS[location.hash.slice(1)] ? location.hash.slice(1) : 'race');
+let shown = null;
+function show(id = tab()) {
+  if (tab() !== id) history.replaceState(null, '', '#' + id);
+  stop();
+  if (shown !== id) scrollTo(0, 0);
+  shown = id;
+  document.querySelectorAll('[data-tab]').forEach((b) => (b.dataset.tab === id ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
+  TABS[id]();
+}
+addEventListener('hashchange', () => show());
+new ResizeObserver(() => { if (!raf) paint(); }).observe($('#main'));
+
+function say(text) { $('#alert').textContent = text ?? ''; $('#alert').hidden = !text; }
+function use(source, workouts) {
+  S.source = source;
+  S.workouts = workouts;
+  S.sessions = E.toSessions(workouts);
+  S.unit = store.get('unit') ?? E.guessUnit(workouts);
+  S.idx = S.sessions.length - 1;
+  S.mode = 'last';
+  // Start on a workout that has a race to show.
+  for (let i = S.idx; i > S.idx - 4 && i >= 0; i--) if (E.race(S.sessions, i, 'last', S.bw).raced) { S.idx = i; break; }
+}
+function loading() {
+  $('#main').innerHTML = `<div class="load"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#17150d"/><g fill="none" stroke="#f5c400" stroke-opacity=".6" stroke-width="1.6"><circle cx="50" cy="50" r="43"/><circle cx="50" cy="50" r="24"/></g><g fill="#f5c400" font-family="Archivo Wide,Arial Black,sans-serif" font-size="14" text-anchor="middle"><text x="50" y="22">ME</text><text x="50" y="22" transform="rotate(180 50 50)">ME</text></g><circle cx="50" cy="50" r="6" fill="#f5c400"/></svg><h2>${T.loading}</h2></div>`;
+}
+
+/* ---------- Hevy ---------- */
+async function sync(pages = 6) {
+  let r;
+  try { r = await fetch('api/workouts?pages=' + pages, { headers: { accept: 'application/json' } }); } catch { return say(S.source === 'hevy' ? T.err.net : T.err.netNone), false; }
+  if (!r.ok) {
+    if (r.status === 401) { store.set('data', null); say(T.err.expired); return null; }
+    return say(r.status === 429 ? T.err.limit : S.source === 'hevy' ? T.err.net : T.err.netNone), false;
+  }
+  const d = await r.json();
+  S.user = d.user;
+  S.more = d.more;
+  store.set('data', d);
+  if (!d.workouts.length) { say(T.none + ' ' + T.noneText); return false; }
+  const at = S.sessions[S.idx]?.id, was = S.sessions.at(-1)?.id;
+  use('hevy', d.workouts);
+  if (pages > 6 && at !== was) S.idx = Math.max(0, S.sessions.findIndex((s) => s.id === at));
+  say();
+  return true;
+}
+async function start() {
+  const q = new URLSearchParams(location.search);
+  if (q.size) history.replaceState(null, '', location.pathname + location.hash);
+  const on = /(?:^|; )mvm_on=1/.test(document.cookie), kept = store.get('data');
+  if (window.MVM_PREVIEW) { use('preview', window.MVM_PREVIEW); chrome(); return show(); }
+  if (kept?.workouts?.length) {
+    S.user = kept.user; S.more = kept.more;
+    use('hevy', kept.workouts); chrome(); show();
+    const last = S.sessions.at(-1).id, n = S.workouts.length, ok = await sync();
+    if (ok === null) { use('demo', demo()); chrome(); show(); } else if (ok && (S.sessions.at(-1).id !== last || S.workouts.length !== n)) { chrome(); show(); }
+  } else if (on) {
+    chrome(); loading();
+    if (!(await sync())) use('demo', demo());
+    chrome(); show();
+  } else { use('demo', demo()); chrome(); show(); }
+  const err = q.get('error');
+  if (err) say(T.err[err] ?? T.err.token);
+}
+start();
+document.fonts?.ready.then(() => { if (!raf) paint(); });
+if ('serviceWorker' in navigator && !window.MVM_PREVIEW && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

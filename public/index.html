@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Me vs Me</title>
+<meta name="claude:search" content="Me vs Me, a gym app for Hevy users. Every set of a workout races the last time that lift was done, with a replay of two rolling weight plates, the result in reps, the targets to beat next time and a season of wins and losses. Yellow, black, big lettering. Like a ghost lap in a racing game, for lifting.">
+<meta name="description" content="Race your last workout. Every set against the last time you did that lift. An independent companion for Hevy.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5c400">
+<meta property="og:title" content="Me vs Me">
+<meta property="og:description" content="Race your last workout.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preload" href="fonts/archivo-wide.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="#race" aria-label="Me vs Me">Me vs Me</a>
+  <p id="note" class="note"></p>
+  <button id="connect" class="btn solid" type="button" hidden></button>
+  <button id="gear" class="btn round" type="button"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="7" r="2.6" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="8" cy="17" r="2.6" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>
+</header>
+<p id="alert" class="alert" role="status" hidden></p>
+<main id="main"></main>
+<nav class="tabs" id="tabs"></nav>
+<dialog id="dialog"></dialog>
+<noscript><p style="padding:24px">Me vs Me needs JavaScript to draw the race.</p></noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

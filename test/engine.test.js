@@ -1,0 +1,97 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as E from '../public/js/engine.js';
+import { demo } from '../public/js/demo.js';
+
+const set = (w, r, t = 'normal') => ({ t, w, r, s: null, d: null });
+const lift = (id, ...sets) => ({ id, title: id, sets });
+const day = (n, hour = 18) => new Date(2026, 10, 1 + n, hour).toISOString();
+const work = (n, exercises, title = 'A', hour) => ({ id: `w${n}-${hour ?? 0}`, title, routine: title, start: day(n, hour), end: day(n, hour), exercises });
+const near = (a, b, e = 0.01) => assert.ok(Math.abs(a - b) < e, `${a} is not ${b}`);
+
+test('same weight: the gap is the rep difference', () => {
+  near(E.repGap({ load: 80, r: 10 }, { load: 80, r: 8 }), 2);
+  near(E.repGap({ load: null, r: 9 }, { load: null, r: 10 }), -1);
+});
+test('heavier weight is converted into reps at the old weight', () => near(E.repGap({ load: 82.5, r: 8 }, { load: 80, r: 8 }), 1.1875));
+test('one set cannot swing the race by more than the cap', () => near(E.repGap({ load: 20, r: 40 }, { load: 20, r: 10 }), E.SET_CAP));
+
+test('a back-off set is compared with a back-off set, even after an extra heavy one', () => {
+  const s = (load, r) => ({ load, r });
+  const pairs = E.align([s(95, 8), s(95, 8), s(95, 8), s(55, 20)], [s(95, 8), s(95, 8), s(55, 20)]);
+  assert.equal(pairs.length, 4);
+  assert.deepEqual(pairs.at(-1).map((x) => x.load), [55, 55]);
+  assert.equal(pairs.filter((p) => !p[1]).length, 1);
+});
+test('extra set +1, missed set -1', () => {
+  const a = lift('x', set(50, 10), set(50, 10)), b = lift('x', set(50, 10));
+  near(E.compareLift(a, b, 7, 75).gap, 1);
+  near(E.compareLift(b, a, 7, 75).gap, -1);
+});
+test('warm-ups do not race', () => {
+  const s = E.toSessions([work(0, [lift('x', set(20, 10, 'warmup'), set(60, 8))]), work(7, [lift('x', set(60, 9))])]);
+  near(E.race(s, 1).total, 1);
+});
+test('a load jump that is not progress is left out', () => {
+  assert.equal(E.compareLift(lift('squat', set(122.5, 8)), lift('squat', set(100, 8)), 7, 75).status, 'reset');
+  assert.equal(E.compareLift(lift('raise', set(12, 10)), lift('raise', set(9, 10)), 7, 75).status, 'raced', 'small dumbbells are fine');
+});
+test('timed work sits out', () => assert.equal(E.compareLift({ id: 'p', title: 'Plank', sets: [{ t: 'normal', w: null, r: null, s: 60, d: null }] }, { id: 'p', title: 'Plank', sets: [{ t: 'normal', w: null, r: null, s: 50, d: null }] }, 7, 75).status, 'timed'));
+
+test('less assistance wins, more added weight wins', () => {
+  const [as] = E.ASSISTED, [ad] = E.ADDED;
+  assert.equal(E.compareLift(lift(as, set(20, 8)), lift(as, set(25, 8)), 7, 75).verdict, 'win');
+  assert.equal(E.compareLift(lift(ad, set(10, 8)), lift(ad, set(5, 8)), 7, 75).verdict, 'win');
+  assert.equal(E.compareLift(lift(ad, set(null, 8)), lift(ad, set(5, 8)), 7, 75).verdict, 'loss');
+});
+test('two halves of a workout on one day are one race', () => {
+  const s = E.toSessions([work(0, [lift('x', set(50, 8))], 'A', 10), work(0, [lift('y', set(50, 8))], 'A', 19)]);
+  assert.equal(s.length, 1);
+  assert.equal(s[0].lifts.length, 2);
+});
+test('each lift races its own last outing, whatever workout it was in', () => {
+  const s = E.toSessions([work(0, [lift('x', set(50, 8))], 'A'), work(2, [lift('y', set(30, 8))], 'B'), work(4, [lift('x', set(50, 9)), lift('y', set(30, 7)), lift('z', set(10, 10))], 'C')]);
+  const r = E.race(s, 2);
+  near(r.total, 0);
+  assert.deepEqual(r.lifts.map((l) => l.status), ['raced', 'raced', 'new']);
+  assert.equal(r.verdict, 'even');
+});
+test('first workout: nothing to race, nothing breaks', () => {
+  const s = E.toSessions([work(0, [lift('x', set(50, 8))])]);
+  assert.equal(E.race(s, 0).raced, 0);
+  assert.equal(E.season(s).races.length, 0);
+  assert.equal(E.rotation(s).next.title, 'A');
+  assert.deepEqual(E.toSessions([]), []);
+  assert.equal(E.rotation([]).next, null);
+});
+
+test('every target the app gives really wins the lift', () => {
+  const s = E.toSessions(demo(+new Date(2026, 11, 18)));
+  let checked = 0;
+  for (const id of new Set(s.flatMap((x) => x.lifts.map((l) => l.id)))) {
+    const g = E.target(s, id);
+    if (g.status !== 'ok') continue;
+    const main = g.last.filter((x) => (g.weighted ? x.w === Math.max(...g.last.map((y) => y.w)) : true));
+    for (const p of [g.pick, g.alt]) {
+      if (!p || p.kind === 'hold') continue;
+      const c = E.compareLift(lift(id, ...p.reps.map((r) => set(p.w || null, r))), lift(id, ...main), 7, 75);
+      assert.equal(c.verdict, 'win', `${g.title} ${p.kind} ${p.w} x ${p.reps}`);
+      checked++;
+    }
+  }
+  assert.ok(checked > 15);
+});
+test('the race line ends exactly at the sum of the lifts', () => {
+  const s = E.toSessions(demo(+new Date(2026, 11, 18)));
+  s.forEach((_, i) => {
+    const r = E.race(s, i);
+    near(r.total, r.lifts.reduce((a, l) => a + (l.gap ?? 0), 0));
+    if (r.points.length) near(r.points.at(-1).total, r.total);
+  });
+});
+test('pounds are recognised', () => {
+  const w = (x) => [{ exercises: [{ sets: [set(x, 8)] }] }];
+  assert.equal(E.guessUnit(w(135 / 2.2046226)), 'lb');
+  assert.equal(E.guessUnit(w(62.5)), 'kg');
+});
+test('notes and photos are dropped', () => assert.ok(!/secret/.test(JSON.stringify(E.slim({ id: 1, title: 'A', description: 'secret', start_time: day(0), media: ['secret'], exercises: [{ title: 'x', notes: 'secret', exercise_template_id: 'x', sets: [{ weight_kg: 1, reps: 1 }] }] })))));
