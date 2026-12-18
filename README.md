@@ -8,6 +8,8 @@ Built for **Hevy Labs 2026**, category **Data visualization**. Independent proje
 
 ## Try it
 
+**[me-vs-me-gym-sigma.vercel.app](https://me-vs-me-gym-sigma.vercel.app)**
+
 - **Without an account:** open the app. A sample lifter is loaded, so everything works straight away.
 - **With yours:** press **Connect Hevy** and approve one read-only permission. No Hevy Pro needed. No settings to fill in: the app works out your unit, your rotation and your rivals from your history.
 

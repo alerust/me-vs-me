@@ -2,6 +2,10 @@
 
 **Name:** Me vs Me
 
+**Live app:** https://me-vs-me-gym-sigma.vercel.app
+
+**Repository:** https://github.com/alerust/me-vs-me
+
 **Category:** Data visualization
 
 **One line:** Race your last workout. Every set against the last time you did that lift.
