@@ -137,7 +137,7 @@ function outings(sessions, index, id) {
   return out;
 }
 
-/** mode: 'last' = last time you did each lift, 'month' = at least four weeks earlier, 'first' = oldest on record. */
+/** mode: 'last' = last time you did each lift, 'month' = at least four weeks earlier. */
 export function race(sessions, index, mode = 'last', bw = 75) {
   const s = sessions[index];
   const lifts = [], points = [], dates = new Map();
@@ -145,10 +145,7 @@ export function race(sessions, index, mode = 'last', bw = 75) {
   for (const lift of s.lifts) {
     const past = outings(sessions, index, lift.id);
     const age = (o) => (s.time - o.session.time) / DAY;
-    const rival =
-      mode === 'last' ? past[0]
-      : mode === 'month' ? past.find((o) => age(o) >= 27.5)
-      : past.filter((o) => age(o) >= 13.5).at(-1);
+    const rival = mode === 'last' ? past[0] : past.find((o) => age(o) >= 27.5);
     if (!rival) {
       lifts.push({ id: lift.id, title: lift.title, sets: lift.sets, status: usable(lift, bw).length ? 'new' : 'timed' });
       continue;
@@ -191,6 +188,40 @@ export function season(sessions, bw = 75) {
     races, win: count('win'), loss: count('loss'), even: count('even'), streak,
     lifts: [...by.values()].filter((b) => b.gaps.length >= 3).sort((a, b) => b.gaps.length - a.gaps.length),
   };
+}
+
+/**
+ * The best set of one outing, weight and reps together. Months apart the rep ranges differ, so this uses
+ * Mayhew's formula: close to Epley at low reps, and it does not run away at 20 or 30.
+ */
+const strength = (s) => (s.load == null ? s.r : s.load / (0.522 + 0.419 * Math.exp(-0.055 * s.r)));
+const bestSet = (lift, bw) => usable(lift, bw).map((s) => ({ ...s, score: strength(s) })).reduce((a, b) => (a && a.score >= b.score ? a : b), null);
+/**
+ * Then and now, lift by lift. A race is the wrong tool over months, so this follows the best set instead.
+ * If the machine or the way of logging changed, the story starts again from there.
+ * With six outings or more it compares the best of the first three with the best of the last three, so one bad day proves nothing.
+ */
+export function growth(sessions, bw = 75) {
+  const by = new Map();
+  for (const s of sessions)
+    for (const l of s.lifts) {
+      const best = bestSet(l, bw);
+      if (!best) continue;
+      let g = by.get(l.id);
+      if (!g) by.set(l.id, (g = { id: l.id, points: [] }));
+      const prev = g.points.at(-1);
+      if (prev && compareLift(l, prev.lift, (s.time - prev.time) / DAY, bw).status === 'reset') g.points = [];
+      g.title = l.title;
+      g.points.push({ time: s.time, set: best, score: best.score, lift: l });
+    }
+  return [...by.values()]
+    .filter((g) => g.points.length >= 3 && g.points.at(-1).time - g.points[0].time >= 13.5 * DAY)
+    .map((g) => {
+      const n = g.points.length >= 6 ? 3 : 1, top = (list) => list.reduce((a, b) => (b.score > a.score ? b : a));
+      const first = top(g.points.slice(0, n)), last = top(g.points.slice(-n));
+      return { ...g, first, last, change: last.score / first.score - 1 };
+    })
+    .sort((a, b) => b.change - a.change);
 }
 
 const overlap = (a, b) => {

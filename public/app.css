@@ -47,7 +47,7 @@ a{color:inherit}
 .tracebox:focus-within{outline:3px solid var(--on);outline-offset:4px}
 .acts{display:flex;gap:10px;justify-content:center}
 .acts .btn{flex:1;max-width:220px}
-.modes{display:grid;grid-template-columns:repeat(3,1fr);border:2px solid var(--on);border-radius:24px;overflow:hidden}
+.modes{display:grid;grid-template-columns:repeat(2,1fr);border:2px solid var(--on);border-radius:24px;overflow:hidden}
 .modes button{border:0;background:none;min-height:46px;padding:4px 6px;font-weight:650;font-size:14.5px;line-height:1.15}
 .modes button+button{border-left:2px solid var(--on)}
 .modes button[aria-pressed=true]{background:var(--on);color:var(--stage)}
@@ -67,7 +67,7 @@ a{color:inherit}
 .lifts{list-style:none;padding:0;margin:14px 0 0}
 .lifts>li{border-top:1.5px solid var(--line);padding:16px 0 18px;display:grid;gap:10px;align-content:start}
 .row{display:flex;justify-content:space-between;align-items:baseline;gap:14px}
-.gap{font-family:var(--wide);font-size:21px;white-space:nowrap;line-height:1.1}
+.gap{flex:none;font-family:var(--wide);font-size:21px;white-space:nowrap;line-height:1.1}
 .win{color:var(--up)}.loss{color:var(--down)}
 .sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:8px 6px;font-variant-numeric:tabular-nums}
 .sets div{display:grid;line-height:1.3}
@@ -108,6 +108,12 @@ li.done .big,li.done .alt{opacity:.45}
 .figs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0 0;border-bottom:1.5px solid var(--line);padding-bottom:20px}
 .figs b{display:block;font-family:var(--wide);font-size:clamp(24px,7.4vw,36px);line-height:1.1}
 .figs span{font-size:14px;color:var(--soft);line-height:1.3;display:block;margin-top:4px}
+.tn{display:grid;grid-template-columns:auto minmax(40px,1fr) auto;gap:14px;align-items:center;font-variant-numeric:tabular-nums}
+.tn small{display:block;font-size:14px;color:var(--soft);line-height:1.3}
+.tn b{font-size:18px;white-space:nowrap}
+.tn svg{width:100%;height:36px;display:block}
+.tn p:last-child{text-align:right}
+#allgrown{margin-top:6px}
 .rec{display:flex;height:14px;gap:2px;margin-top:2px}
 .rec i{display:block;background:var(--ink)}
 .rec i.e{background:var(--line)}

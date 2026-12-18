@@ -89,6 +89,20 @@ test('the race line ends exactly at the sum of the lifts', () => {
     if (r.points.length) near(r.points.at(-1).total, r.total);
   });
 });
+test('then and now: steady progress grows, a new machine starts a new story, one bad day proves nothing', () => {
+  const run = (sets) => E.growth(E.toSessions(sets.map(([w, r], i) => work(i * 7, [lift('x', set(w, r))]))))[0];
+  const g = run([[50, 8], [50, 9], [50, 10], [52.5, 8], [52.5, 9], [55, 8]]);
+  assert.ok(g.change > 0.02 && g.change < 0.2);
+  assert.equal(g.points.length, 6);
+  assert.ok(run([[50, 8], [50, 9], [50, 10], [55, 8], [57.5, 8], [57.5, 2]]).change > 0.05, 'the last day was bad, the trend is not');
+  const moved = run([[100, 8], [100, 9], [40, 10], [42.5, 10], [45, 10]]);
+  assert.equal(moved.first.set.w, 40);
+  assert.equal(run([[50, 8], [50, 9]]), undefined, 'two outings are not a story');
+});
+test('then and now does not run away at high reps', () => {
+  const g = E.growth(E.toSessions([0, 7, 14].map((d, i) => work(d, [lift('x', set(50, [12, 20, 30][i]))]))))[0];
+  assert.ok(g.change > 0.1 && g.change < 0.3, String(g.change));
+});
 test('pounds are recognised', () => {
   const w = (x) => [{ exercises: [{ sets: [set(x, 8)] }] }];
   assert.equal(E.guessUnit(w(135 / 2.2046226)), 'lb');

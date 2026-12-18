@@ -84,7 +84,7 @@ const arrow = (d) => `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidde
 const why = (l) => (l.status === 'reset' ? (l.change == null ? T.why.resetPlain : T.why.reset(num(Math.abs(l.change) * 100, 0) + '%')) : T.why[l.status]);
 const liftRow = (l) => `<li><div class="row"><h3>${esc(l.title)}</h3><span class="gap ${l.verdict}">${gapText(l.gap)}</span></div>
   <div class="sets">${l.pairs.map((p) => `<div><b class="${E.verdict(p.gap)}">${p.now ? setText(p.now) : '–'}</b><span>${p.then ? setText(p.then) : '–'}</span></div>`).join('')}</div>
-  <p class="soft">${T.lastWas}: ${esc(date(l.when, { weekday: 'short', day: 'numeric', month: 'short' }))}</p></li>`;
+  <p class="soft">${T.against} ${esc(date(l.when, { weekday: 'short', day: 'numeric', month: 'short' }))}</p></li>`;
 
 function go(i) {
   if (i < 0 || i >= S.sessions.length) return;
@@ -198,6 +198,7 @@ function viewSeason() {
     }).join('')}</div></div></div></section>
   <div class="wrap">
     <div class="figs"><div><b>${num((z.win / z.races.length) * 100, 0)}%</b><span>${T.rate}</span></div><div><b>${z.streak}</b><span>${T.streak}</span></div><div><b>${gapText(best.total)}</b><span>${T.best}, ${date(best.session.time)}</span></div></div>
+    ${grownSection(E.growth(S.sessions, S.bw))}
     ${z.lifts.length ? `<section class="sec"><h2>${T.rivals}</h2><p class="soft">${T.rivalsText}</p>
     <p class="key"><span style="--c:var(--ink)">${T.won}</span><span style="--c:var(--line)">${T.drew}</span><span style="--c:var(--down)">${T.lostW}</span></p>
     <ul class="lifts two">${z.lifts.map((l) => `<li style="gap:8px"><div class="row"><h3>${esc(l.title)}</h3><span class="gap">${l.win}–${l.loss}</span></div><div class="rec">${[['', l.win], ['e', l.even], ['b', l.loss]].filter((x) => x[1]).map(([c, n]) => `<i class="${c}" style="flex:${n}"></i>`).join('')}</div></li>`).join('')}</ul></section>` : ''}
@@ -206,7 +207,23 @@ function viewSeason() {
   const bars = $('.bars');
   bars.scrollLeft = bars.scrollWidth;
   document.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => { S.mode = 'last'; S.idx = +b.dataset.i; show('race'); }));
+  if ($('#allgrown')) $('#allgrown').onclick = (e) => { document.querySelectorAll('.grow[hidden]').forEach((x) => (x.hidden = false)); e.target.remove(); };
   if ($('#more')) $('#more').onclick = async (e) => { e.target.disabled = true; e.target.textContent = T.loading + '…'; await sync(Math.ceil(S.workouts.length / 10) + 6); show('season'); };
+}
+function grownSection(list) {
+  if (!list.length) return '';
+  const up = list.filter((g) => g.change > 0.01).length, start = Math.min(...list.map((g) => g.points[0].time)), cut = 8;
+  const row = (g, i) => `<li class="grow" ${i >= cut ? 'hidden' : ''}><div class="row"><h3>${esc(g.title)}</h3><span class="gap ${g.change > 0.01 ? 'win' : g.change < -0.01 ? 'loss' : ''}">${pct(g.change)}</span></div>
+    <div class="tn"><p><small>${T.then}, ${date(g.first.time)}</small><b>${setText(g.first.set)}</b></p>${spark(g)}<p><small>${T.now}, ${date(g.last.time)}</small><b>${setText(g.last.set)}</b></p></div></li>`;
+  return `<section class="sec"><h2>${T.grown}</h2><p class="soft">${T.grownText(date(start, { day: 'numeric', month: 'long' }), up, list.length)} ${T.grownHow}</p>
+    <ul class="lifts two">${list.map(row).join('')}</ul>${list.length > cut ? `<button class="btn" id="allgrown">${T.grownAll(list.length)}</button>` : ''}</section>`;
+}
+const pct = (v) => (Math.abs(v) < 0.01 ? T.same : (v > 0 ? '+' : '−') + num(Math.abs(v) * 100, 0) + '%');
+/** Every outing in between, so the two numbers have a story. */
+function spark(g) {
+  const v = g.points.map((p) => p.score), lo = Math.min(...v), hi = Math.max(...v), t0 = g.points[0].time, t1 = g.points.at(-1).time;
+  const at = (p) => [4 + ((p.time - t0) / (t1 - t0)) * 92, hi === lo ? 18 : 32 - ((p.score - lo) / (hi - lo)) * 28];
+  return `<svg viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true"><polyline points="${g.points.map((p) => at(p).map((n) => n.toFixed(1)).join()).join(' ')}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
 }
 function viewFew() {
   $('#main').innerHTML = `<section class="banner"><div class="wrap"><h1>${S.sessions.length ? T.few : T.none}</h1><p>${S.sessions.length ? T.fewText : T.noneText}</p></div></section><div class="wrap">${foot()}</div>`;
