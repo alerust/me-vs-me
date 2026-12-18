@@ -300,24 +300,36 @@ function loading() {
 }
 
 /* ---------- Hevy ---------- */
-async function sync(pages = 6) {
+// One request at a time: Hevy's refresh tokens work once, so two at once would end the session.
+let flight = null, synced = 0;
+const sync = (pages, quiet) => (flight ??= pull(pages ?? 6, quiet).finally(() => { flight = null; synced = Date.now(); }));
+/** true: something new. false: nothing new, or Hevy did not answer. null: signed out. */
+async function pull(pages, quiet) {
+  const warn = (text) => { if (!quiet) say(text); return false; };
   let r;
-  try { r = await fetch('api/workouts?pages=' + pages, { headers: { accept: 'application/json' } }); } catch { return say(S.source === 'hevy' ? T.err.net : T.err.netNone), false; }
+  try { r = await fetch('api/workouts?pages=' + pages, { headers: { accept: 'application/json' } }); } catch { return warn(S.source === 'hevy' ? T.err.net : T.err.netNone); }
   if (!r.ok) {
     if (r.status === 401) { store.set('data', null); say(T.err.expired); return null; }
-    return say(r.status === 429 ? T.err.limit : S.source === 'hevy' ? T.err.net : T.err.netNone), false;
+    return warn(r.status === 429 ? T.err.limit : S.source === 'hevy' ? T.err.net : T.err.netNone);
   }
   const d = await r.json();
   S.user = d.user;
   S.more = d.more;
+  if (!d.workouts.length) return warn(T.none + ' ' + T.noneText);
   store.set('data', d);
-  if (!d.workouts.length) { say(T.none + ' ' + T.noneText); return false; }
-  const at = S.sessions[S.idx]?.id, was = S.sessions.at(-1)?.id;
-  use('hevy', d.workouts);
-  if (pages > 6 && at !== was) S.idx = Math.max(0, S.sessions.findIndex((s) => s.id === at));
   say();
+  if (S.source === 'hevy' && JSON.stringify(d.workouts) === JSON.stringify(S.workouts)) return false;
+  const at = S.sessions[S.idx]?.id, older = S.source === 'hevy' && d.workouts[0].id === S.workouts[0]?.id;
+  use('hevy', d.workouts);
+  if (older) S.idx = Math.max(0, S.sessions.findIndex((x) => x.id === at)); // older ones arrived: stay where you were
   return true;
 }
+// Back in the app after saving a workout in Hevy? Fetch it without being asked.
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden || S.source !== 'hevy' || Date.now() - synced < 30e3) return;
+  const got = await sync(Math.max(6, Math.ceil(S.workouts.length / 10)), true);
+  if (got === null) { use('demo', demo()); chrome(); show(); } else if (got && !dlg.open) show();
+});
 async function start() {
   const q = new URLSearchParams(location.search);
   if (q.size) history.replaceState(null, '', location.pathname + location.hash);
@@ -326,8 +338,8 @@ async function start() {
   if (kept?.workouts?.length) {
     S.user = kept.user; S.more = kept.more;
     use('hevy', kept.workouts); chrome(); show();
-    const last = S.sessions.at(-1).id, n = S.workouts.length, ok = await sync();
-    if (ok === null) { use('demo', demo()); chrome(); show(); } else if (ok && (S.sessions.at(-1).id !== last || S.workouts.length !== n)) { chrome(); show(); }
+    const ok = await sync(Math.max(6, Math.ceil(S.workouts.length / 10)));
+    if (ok === null) { use('demo', demo()); chrome(); show(); } else if (ok) { chrome(); show(); }
   } else if (on) {
     chrome(); loading();
     if (!(await sync())) use('demo', demo());
