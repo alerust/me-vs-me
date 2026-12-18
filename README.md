@@ -4,7 +4,7 @@
 
 Built for **Hevy Labs 2026**, category **Data visualization**. Independent project, not made or endorsed by Hevy.
 
-![The race, what to beat next, and the season](docs/screens.png)
+![The race, what to beat next, and the progress](docs/screens.png)
 
 ## Try it
 
@@ -18,8 +18,8 @@ Built for **Hevy Labs 2026**, category **Data visualization**. Independent proje
 | | |
 |---|---|
 | **Race** | Two weight plates roll through the workout, set by set. The solid one is you, the dashed one is past you, and the space between them is the gap in reps. Drag along the line to see any set. Race last time, or a month ago. |
-| **Next time** | Open it before you train. It guesses which workout is next and gives the smallest result that beats past you on each lift, scored with the same rules as the race. Works without signal. |
-| **Season** | Every workout as a win or a loss, your best set at the start against your best set now, and every lift sorted into growing, stuck or slipping, with what to try on the ones that stopped moving. |
+| **Next time** | Open it before you train. It guesses which workout is next and gives the smallest result that beats past you on each lift, scored with the same rules as the race, with a small animated figure doing the movement. Works without signal. |
+| **Progress** | Which lifts are growing, every workout against the one before, your best set at the start against your best set now, and every lift sorted into growing, stuck or slipping, with what to try on the ones that stopped moving. |
 | **Share** | One tap makes a story-sized image of the result. |
 
 ## How it is scored
@@ -29,7 +29,7 @@ Built for **Hevy Labs 2026**, category **Data visualization**. Independent proje
 - An extra set is worth 1 rep, a missed set costs 1. One set can never swing the race by more than 3.
 - Each lift races **its own** last outing, so it works with or without routines, when you swap days, and when you split one workout in two.
 
-**Then and now** (in Season) is measured differently, because over months single sets no longer match up. It compares the best of your first three outings with the best of your last three, with Mayhew's formula, which stays sensible at high reps.
+**Then and now** (in Progress) is measured differently, because over months single sets no longer match up. It compares the best of your first three outings with the best of your last three, with Mayhew's formula, which stays sensible at high reps.
 
 ## Where it says "I don't know"
 
@@ -52,6 +52,7 @@ Plain JavaScript modules, no framework, no build step, no dependencies. The draw
 ```
 public/js/engine.js   scoring, pure functions, all tested
 public/js/stage.js    the plates, the race line, the story image
+public/js/figures.js  63 movements, drawn from joint angles
 public/js/app.js      screens
 public/js/demo.js     the sample lifter
 lib/hevy.js           OAuth, encrypted session, Hevy calls
@@ -65,7 +66,7 @@ Built with AI assistance (Claude), which the Hevy Labs rules allow. Type: [Archi
 Node 20 or later, nothing to install.
 
 ```bash
-npm test                # 30 tests, including the whole sign-in against a pretend Hevy
+npm test                # 32 tests, including the whole sign-in against a pretend Hevy
 MOCK=1 npm run dev      # http://localhost:3000, with that pretend Hevy
 ```
 

@@ -1,6 +1,7 @@
 import * as E from './engine.js';
 import { demo } from './demo.js';
 import { LANGS, pickLang, cap } from './i18n.js';
+import { animate, figureFor } from './figures.js';
 import { drawRoad, drawTrace, drawStory } from './stage.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -172,25 +173,30 @@ function viewNext() {
     count();
   }));
   $('#clear').onclick = () => { store.set(key, []); viewNext(); };
+  animate($('#main'));
 }
 const goalText = (p, w) => `${w ? `${weight(p.w)} ${S.unit} × ` : '× '}${p.reps.every((r) => r === p.reps[0]) && p.kind !== 'hold' ? p.reps[0] + (p.reps.length > 1 ? `, ${p.reps.slice(1).join(', ')}` : '') : p.reps.join(', ')}`;
 function goalRow(id, g, on) {
   const p = g.pick, w = g.weighted && p.w > 0, text = p.kind === 'up' ? (g.moveAt ? T.pickWhy.up(g.moveAt) : T.pickWhy.upPlain(Math.min(...g.last.filter((s) => s.t !== 'warmup' && s.w === Math.max(...g.last.map((x) => x.w ?? 0))).map((s) => s.r)))) : T.pickWhy[p.kind];
-  return `<li class="${on ? 'done' : ''}"><h3>${esc(g.title)}</h3><div class="goal"><p class="big">${goalText(p, w)}</p><p><span class="kind">${T.pick[p.kind]}.</span> <span class="soft">${text}</span></p>
+  const fig = figureFor(id, g.title);
+  return `<li class="${on ? 'done' : ''}"><div class="ex">${fig ? `<svg class="fig" viewBox="0 0 100 100" data-fig="${fig}" aria-hidden="true"></svg>` : ''}<div><h3>${esc(g.title)}</h3><p class="big">${goalText(p, w)}</p></div></div><div class="goal"><p><span class="kind">${T.pick[p.kind]}.</span> <span class="soft">${text}</span></p>
     <p class="alt">${T.lastWas}: ${g.last.map(setText).join(', ')}${g.alt ? `<br>${cap(T.or)} ${goalText(g.alt, g.weighted && g.alt.w > 0)}` : ''}</p>
     <button class="tick" data-id="${esc(id)}" aria-pressed="${on}" aria-label="${T.tick}: ${esc(g.title)}"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></li>`;
 }
 
-/* ---------- season ---------- */
-function viewSeason() {
+/* ---------- progress ---------- */
+const KINDS = ['up', 'flat', 'down', 'mixed'];
+function viewProgress() {
   const z = E.season(S.sessions, S.bw);
   if (!z.races.length) return viewFew();
+  const lifts = z.lifts.filter((l) => E.current(l.time, S.sessions)), count = (k) => lifts.filter((l) => E.trend(l).kind === k).length;
   const hi = Math.max(4, ...z.races.map((r) => r.total)), lo = Math.min(-4, ...z.races.map((r) => r.total)), H = 184, y = (v) => ((hi - v) / (hi - lo)) * H;
-  const best = z.races.reduce((a, b) => (b.total > a.total ? b : a));
+  const best = z.races.reduce((a, b) => (b.total > a.total ? b : a)), rest = ['flat', 'down', 'mixed'].filter(count).map((k) => T.nowText[k](count(k))).join(', ');
   let month = -1;
   $('#main').innerHTML = `
-  <section class="banner" style="padding-bottom:16px"><div class="wrap"><h1>${T.seasonTitle(z.win, z.loss)}</h1><p>${T.seasonText(z.races.length, z.streak)}</p>
-    <div class="bars" tabindex="0" role="group" aria-label="${T.tabs[2]}"><div class="in">${z.races.map((r) => {
+  <section class="banner" style="padding-bottom:16px"><div class="wrap"><h1>${count('up') ? T.nowTitle(count('up')) : T.nowNone}</h1>${rest ? `<p class="lead">${rest}.</p>` : ''}
+    <h2 class="days">${T.days}</h2><p>${T.daysText}</p>
+    <div class="bars" tabindex="0" role="group" aria-label="${T.days}"><div class="in">${z.races.map((r) => {
       const m = new Date(r.session.time).getMonth(), tag = m !== month ? `<span>${date(r.session.time, { month: 'short' })}</span>` : '';
       month = m;
       const a = y(Math.max(0, r.total)), b = y(Math.min(0, r.total));
@@ -198,23 +204,23 @@ function viewSeason() {
     }).join('')}</div></div></div></section>
   <div class="wrap">
     <div class="figs"><div><b>${num((z.win / z.races.length) * 100, 0)}%</b><span>${T.rate}</span></div><div><b>${z.streak}</b><span>${T.streak}</span></div><div><b>${gapText(best.total)}</b><span>${T.best}, ${date(best.session.time)}</span></div></div>
+    ${lifts.length ? `<section class="sec" id="trends"></section>` : ''}
     ${grownSection(E.growth(S.sessions, S.bw))}
-    ${z.lifts.length ? `<section class="sec" id="trends"></section>` : ''}
     ${S.more ? `<p style="padding-top:20px"><button class="btn" id="more">${T.more}</button></p>` : ''}
   ${foot()}</div>`;
   const bars = $('.bars');
   bars.scrollLeft = bars.scrollWidth;
   document.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => { S.mode = 'last'; S.idx = +b.dataset.i; show('race'); }));
-  if (z.lifts.length) drawTrends(z.lifts);
+  if (lifts.length) drawTrends(lifts);
   moreButtons();
-  if ($('#more')) $('#more').onclick = async (e) => { e.target.disabled = true; e.target.textContent = T.loading + '…'; await sync(Math.ceil(S.workouts.length / 10) + 6); show('season'); };
+  if ($('#more')) $('#more').onclick = async (e) => { e.target.disabled = true; e.target.textContent = T.loading + '…'; await sync(Math.ceil(S.workouts.length / 10) + 6); show('progress'); };
 }
 const CUT = 8; // long lists start short
 /** Where every lift stands, in plain words, and what to try on the ones that stopped moving. */
 function drawTrends(lifts) {
-  const now = S.sessions.at(-1).time, groups = { up: [], flat: [], down: [], mixed: [], old: [] };
-  for (const l of lifts) { const t = E.trend(l, now); groups[t.kind].push({ l, t }); }
-  const kinds = Object.keys(groups).filter((k) => groups[k].length), cur = groups[S.trend]?.length ? S.trend : kinds[0];
+  const groups = Object.fromEntries(KINDS.map((k) => [k, []]));
+  for (const l of lifts) { const t = E.trend(l); groups[t.kind].push({ l, t }); }
+  const kinds = KINDS.filter((k) => groups[k].length), cur = groups[S.trend]?.length ? S.trend : kinds[0];
   $('#trends').innerHTML = `<h2>${T.rivals}</h2><p class="soft">${T.rivalsText}</p>
     <div class="scroll">${kinds.map((k) => `<button class="chip ${k}" data-kind="${k}" aria-pressed="${k === cur}"><b>${groups[k].length}</b> ${T.trends[k]}</button>`).join('')}</div>
     <ul class="lifts two">${groups[cur].map(({ l, t }, i) => trendRow(l, t, i)).join('')}</ul>${groups[cur].length > CUT ? `<button class="btn all" data-all="recd">${T.grownAll(groups[cur].length)}</button>` : ''}`;
@@ -223,9 +229,9 @@ function drawTrends(lifts) {
 }
 function trendRow(l, t, i) {
   const parts = [['b', 'win'], ['s', 'even'], ['w', 'loss']].filter(([, k]) => l[k]), words = parts.map(([, k]) => T.tally[k](l[k])).join(', ');
-  const g = t.kind === 'flat' || t.kind === 'down' || t.kind === 'mixed' ? E.target(S.sessions, l.id, S.bw, S.unit === 'lb' ? 5 / LB : 2.5) : null;
+  const g = t.kind !== 'up' ? E.target(S.sessions, l.id, S.bw, S.unit === 'lb' ? 5 / LB : 2.5) : null;
   const go = g?.status === 'ok' && g.pick.kind !== 'hold' ? `<p>${T.tryThis(goalText(g.pick, g.weighted && g.pick.w > 0))}.</p>` : '';
-  return `<li class="recd" ${i >= CUT ? 'hidden' : ''}><h3>${esc(l.title)}</h3><p class="state ${t.kind}">${T.trend[t.kind](t, date(l.time, { day: 'numeric', month: 'long' }))}</p>${go}
+  return `<li class="recd" ${i >= CUT ? 'hidden' : ''}><h3>${esc(l.title)}</h3><p class="state ${t.kind}">${T.trend[t.kind](t)}</p>${go}
     <div class="rec" aria-hidden="true">${parts.map(([c, k]) => `<i class="${c}" style="flex:${l[k]}">${l[k]}</i>`).join('')}</div><p class="soft">${T.total(l.gaps.length)}: ${words}.</p></li>`;
 }
 const moreButtons = () => document.querySelectorAll('[data-all]').forEach((b) => (b.onclick = () => { document.querySelectorAll(`.${b.dataset.all}[hidden]`).forEach((x) => (x.hidden = false)); b.remove(); }));
@@ -304,10 +310,10 @@ function chrome() {
   $('#connect').onclick = openConsent;
   $('#gear').setAttribute('aria-label', T.settings);
   $('#gear').onclick = openSettings;
-  $('#tabs').innerHTML = ['race', 'next', 'season'].map((id, i) => `<button type="button" data-tab="${id}">${T.tabs[i]}</button>`).join('');
+  $('#tabs').innerHTML = ['race', 'next', 'progress'].map((id, i) => `<button type="button" data-tab="${id}">${T.tabs[i]}</button>`).join('');
   document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => show(b.dataset.tab)));
 }
-const TABS = { race: viewRace, next: viewNext, season: viewSeason };
+const TABS = { race: viewRace, next: viewNext, progress: viewProgress };
 const tab = () => (TABS[location.hash.slice(1)] ? location.hash.slice(1) : 'race');
 let shown = null;
 function show(id = tab()) {

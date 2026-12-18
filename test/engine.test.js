@@ -89,13 +89,22 @@ test('the race line ends exactly at the sum of the lifts', () => {
     if (r.points.length) near(r.points.at(-1).total, r.total);
   });
 });
-test('a lift is growing, stuck, slipping or set aside, judged on recent times', () => {
-  const now = +new Date(2026, 11, 1), t = (seq, days = 2) => E.trend({ seq: [...seq].map((c) => ({ w: 'win', e: 'even', l: 'loss' })[c]), time: now - days * 864e5 }, now);
+test('a lift is growing, stuck or slipping, judged on recent times', () => {
+  const t = (seq) => E.trend({ seq: [...seq].map((c) => ({ w: 'win', e: 'even', l: 'loss' })[c]) });
   assert.deepEqual(t('lllllwwewe'.slice(0, 9) + 'w'), { kind: 'up', n: 4, of: 5 });
   assert.deepEqual(t('wwwweeee'), { kind: 'flat', run: 4 });
   assert.equal(t('wwwwlllwl').kind, 'down');
   assert.equal(t('wlewl').kind, 'mixed');
-  assert.equal(t('wwwww', 40).kind, 'old');
+});
+test('a lift nobody does any more is not part of now', () => {
+  const s = E.toSessions([...[0, 7, 14].map((d) => work(d, [lift('gone', set(50, 8)), lift('kept', set(50, 8))])), ...[30, 40, 50].map((d) => work(d, [lift('kept', set(55, 8))]))]);
+  assert.deepEqual(E.growth(s).map((g) => g.id), ['kept']);
+});
+test('every figure can be drawn, and lifts find the right one by id, by name and in Italian', async () => {
+  const F = await import('../public/js/figures.js');
+  for (const k of F.KINDS) for (const t of [0, 0.5, 1]) assert.ok(!/NaN|undefined/.test(F.drawFigure(k, t)), k);
+  assert.equal(F.figureFor('C7973E0E', 'anything'), 'legpress');
+  for (const [name, k] of [['Leg Press 45', 'legpress'], ['Panca Piana (Bilanciere)', 'bench'], ['Trazioni', 'pullup'], ['My Romanian Deadlift', 'hinge'], ['Alzate Laterali (Cavo)', 'cablelateral'], ['Yoga', null]]) assert.equal(F.figureFor('custom', name), k, name);
 });
 test('then and now: steady progress grows, a new machine starts a new story, one bad day proves nothing', () => {
   const run = (sets) => E.growth(E.toSessions(sets.map(([w, r], i) => work(i * 7, [lift('x', set(w, r))]))))[0];

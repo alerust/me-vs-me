@@ -192,9 +192,10 @@ export function season(sessions, bw = 75) {
   };
 }
 
+/** Lifts not done for four weeks are left out of "now": they come back by themselves the day you do them again. */
+export const current = (time, sessions) => sessions.at(-1).time - time <= 28 * DAY;
 /** Growing, stuck, slipping or up and down? Judged on the last five comparisons, so old history cannot hide today. */
-export function trend(lift, now) {
-  if (now - lift.time > 28 * DAY) return { kind: 'old' };
+export function trend(lift) {
   const last = lift.seq.slice(-5), of = last.length, n = (v) => last.filter((x) => x === v).length;
   let run = 0;
   while (run < lift.seq.length && lift.seq.at(-1 - run) === 'even') run++;
@@ -228,7 +229,7 @@ export function growth(sessions, bw = 75) {
       g.points.push({ time: s.time, set: best, score: best.score, lift: l });
     }
   return [...by.values()]
-    .filter((g) => g.points.length >= 3 && g.points.at(-1).time - g.points[0].time >= 13.5 * DAY)
+    .filter((g) => current(g.points.at(-1).time, sessions) && g.points.length >= 3 && g.points.at(-1).time - g.points[0].time >= 13.5 * DAY)
     .map((g) => {
       const n = g.points.length >= 6 ? 3 : 1, top = (list) => list.reduce((a, b) => (b.score > a.score ? b : a));
       const first = top(g.points.slice(0, n)), last = top(g.points.slice(-n));

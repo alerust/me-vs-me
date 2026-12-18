@@ -81,13 +81,19 @@ a{color:inherit}
 .banner{background:var(--stage);color:var(--on);padding:14px 0 26px}
 .banner h1{margin-bottom:10px}
 .banner p{max-width:56ch}
+.banner .lead{font-weight:650;font-size:18px}
+.banner .days{margin:22px 0 4px;font-size:20px}
 .scroll{display:flex;gap:8px;overflow-x:auto;padding:4px 20px;margin:16px -20px 0;scrollbar-width:none}
 .scroll::-webkit-scrollbar{display:none}
 .chip{flex:none;min-height:52px;max-width:250px;padding:6px 16px;border-radius:26px;border:2px solid var(--on);background:none;text-align:left;line-height:1.2;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip small{display:block;font-weight:500;font-size:13.5px}
 .chip[aria-pressed=true]{background:var(--on);color:var(--stage)}
 .goal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;width:100%}
-.goal .big{font-family:var(--wide);font-size:clamp(21px,6vw,26px);line-height:1.15;grid-column:1;font-variant-numeric:tabular-nums}
+.big{font-family:var(--wide);font-size:clamp(20px,5.6vw,25px);line-height:1.18;font-variant-numeric:tabular-nums;margin-top:5px}
+.ex{display:flex;gap:14px;align-items:center}
+.fig{flex:none;width:96px;height:96px;border-radius:18px;background:var(--stage);fill:none;stroke:var(--on);stroke-linecap:round;stroke-linejoin:round}
+.fig .l,.fig .a{stroke-width:6.5}.fig .t{stroke-width:8}.fig .s{stroke-width:7}.fig .l2{stroke-width:6;opacity:.45}
+.fig .k{fill:var(--on);stroke:none}.fig .w{fill:#fff;stroke-width:2.2}.fig .g{stroke-width:2;opacity:.45}.fig .b{stroke:#fff;stroke-width:5}.fig .h{stroke-width:3}.fig .c{stroke-width:1.6}.fig .hand{stroke-width:5}
 .goal p{grid-column:1}
 .goal .kind{font-weight:700}
 .tick{grid-column:2;grid-row:1/span 3;align-self:center;width:56px;height:56px;border-radius:50%;border:2.5px solid var(--ink);background:none;display:grid;place-items:center}
@@ -95,7 +101,7 @@ a{color:inherit}
 .tick[aria-pressed=true]{background:var(--ink);color:var(--stage);border-color:var(--ink)}
 .tick[aria-pressed=true] svg{opacity:1}
 :root[data-theme=dark] .tick[aria-pressed=true]{color:var(--bg)}
-li.done .big,li.done .alt{opacity:.45}
+li.done .big,li.done .alt,li.done .fig{opacity:.45}
 .alt{font-size:15px;color:var(--soft)}
 
 .bars{overflow-x:auto;margin:20px -20px 0;padding:0 20px 4px;background:var(--stage)}
