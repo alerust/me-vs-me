@@ -1,7 +1,7 @@
 @font-face{font-family:"Archivo Wide";src:url(fonts/archivo-wide.woff2) format("woff2");font-weight:850;font-display:swap}
 @font-face{font-family:"Archivo";src:url(fonts/archivo-latin.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
 @font-face{font-family:"Archivo";src:url(fonts/archivo-latin-ext.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF,U+2C60-2C7F,U+A720-A7FF}
-:root{color-scheme:light dark;--stage:#f5c400;--on:#17150d;--bg:light-dark(#fff,#17150d);--ink:light-dark(#17150d,#f8f3e2);--soft:light-dark(#68634f,#b3ab90);--line:light-dark(#e5e0cf,#37331f);--up:light-dark(#08763f,#56d296);--down:light-dark(#c21f30,#ff8582);--fill:light-dark(#faf6e6,#242013);--wide:"Archivo Wide","Archivo","Arial Black",sans-serif}
+:root{color-scheme:light dark;--stage:#f5c400;--on:#17150d;--bg:light-dark(#fff,#17150d);--ink:light-dark(#17150d,#f8f3e2);--soft:light-dark(#68634f,#b3ab90);--line:light-dark(#e5e0cf,#37331f);--up:light-dark(#08763f,#56d296);--down:light-dark(#c21f30,#ff8582);--even:light-dark(#d6cfb8,#6a6347);--fill:light-dark(#faf6e6,#242013);--wide:"Archivo Wide","Archivo","Arial Black",sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -113,11 +113,12 @@ li.done .big,li.done .alt{opacity:.45}
 .tn b{font-size:18px;white-space:nowrap}
 .tn svg{width:100%;height:36px;display:block}
 .tn p:last-child{text-align:right}
-#allgrown{margin-top:6px}
-.rec{display:flex;height:14px;gap:2px;margin-top:2px}
-.rec i{display:block;background:var(--ink)}
-.rec i.e{background:var(--line)}
-.rec i.b{background:var(--down)}
+.all{margin-top:6px}
+.rec{display:flex;gap:2px;border-radius:8px;overflow:hidden;font-variant-numeric:tabular-nums}
+.rec i{display:grid;place-items:center;min-width:26px;height:30px;font-style:normal;font-weight:700;font-size:15px;background:var(--up);color:var(--bg)}
+.rec i.s{background:var(--even);color:var(--ink)}
+.rec i.w{background:var(--down)}
+.times{flex:none;font-size:15px}
 .key{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:14px}
 .key span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:7px;background:var(--c);vertical-align:-1px}
 .foot{padding:34px 0 20px;font-size:14.5px;color:var(--soft);display:grid;gap:10px}

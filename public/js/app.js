@@ -200,23 +200,29 @@ function viewSeason() {
     <div class="figs"><div><b>${num((z.win / z.races.length) * 100, 0)}%</b><span>${T.rate}</span></div><div><b>${z.streak}</b><span>${T.streak}</span></div><div><b>${gapText(best.total)}</b><span>${T.best}, ${date(best.session.time)}</span></div></div>
     ${grownSection(E.growth(S.sessions, S.bw))}
     ${z.lifts.length ? `<section class="sec"><h2>${T.rivals}</h2><p class="soft">${T.rivalsText}</p>
-    <p class="key"><span style="--c:var(--ink)">${T.won}</span><span style="--c:var(--line)">${T.drew}</span><span style="--c:var(--down)">${T.lostW}</span></p>
-    <ul class="lifts two">${z.lifts.map((l) => `<li style="gap:8px"><div class="row"><h3>${esc(l.title)}</h3><span class="gap">${l.win}–${l.loss}</span></div><div class="rec">${[['', l.win], ['e', l.even], ['b', l.loss]].filter((x) => x[1]).map(([c, n]) => `<i class="${c}" style="flex:${n}"></i>`).join('')}</div></li>`).join('')}</ul></section>` : ''}
+    <p class="key"><span style="--c:var(--up)">${T.won}</span><span style="--c:var(--even)">${T.drew}</span><span style="--c:var(--down)">${T.lostW}</span></p>
+    <ul class="lifts two">${z.lifts.map(recordRow).join('')}</ul>${z.lifts.length > CUT ? `<button class="btn all" data-all="recd">${T.grownAll(z.lifts.length)}</button>` : ''}</section>` : ''}
     ${S.more ? `<p style="padding-top:20px"><button class="btn" id="more">${T.more}</button></p>` : ''}
   ${foot()}</div>`;
   const bars = $('.bars');
   bars.scrollLeft = bars.scrollWidth;
   document.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => { S.mode = 'last'; S.idx = +b.dataset.i; show('race'); }));
-  if ($('#allgrown')) $('#allgrown').onclick = (e) => { document.querySelectorAll('.grow[hidden]').forEach((x) => (x.hidden = false)); e.target.remove(); };
+  document.querySelectorAll('[data-all]').forEach((b) => (b.onclick = () => { document.querySelectorAll(`.${b.dataset.all}[hidden]`).forEach((x) => (x.hidden = false)); b.remove(); }));
   if ($('#more')) $('#more').onclick = async (e) => { e.target.disabled = true; e.target.textContent = T.loading + '…'; await sync(Math.ceil(S.workouts.length / 10) + 6); show('season'); };
 }
+const CUT = 8; // long lists start short
+const recordRow = (l, i) => {
+  const parts = [['b', l.win, T.won], ['s', l.even, T.drew], ['w', l.loss, T.lostW]].filter((x) => x[1]);
+  return `<li class="recd" ${i >= CUT ? 'hidden' : ''}><div class="row"><h3>${esc(l.title)}</h3><span class="soft times">${T.times(l.gaps.length)}</span></div>
+    <div class="rec" role="img" aria-label="${parts.map((x) => `${x[2]}: ${x[1]}`).join(', ')}">${parts.map(([c, n]) => `<i class="${c}" style="flex:${n}">${n}</i>`).join('')}</div></li>`;
+};
 function grownSection(list) {
   if (!list.length) return '';
-  const up = list.filter((g) => g.change > 0.01).length, start = Math.min(...list.map((g) => g.points[0].time)), cut = 8;
-  const row = (g, i) => `<li class="grow" ${i >= cut ? 'hidden' : ''}><div class="row"><h3>${esc(g.title)}</h3><span class="gap ${g.change > 0.01 ? 'win' : g.change < -0.01 ? 'loss' : ''}">${pct(g.change)}</span></div>
+  const up = list.filter((g) => g.change > 0.01).length, start = Math.min(...list.map((g) => g.points[0].time));
+  const row = (g, i) => `<li class="grow" ${i >= CUT ? 'hidden' : ''}><div class="row"><h3>${esc(g.title)}</h3><span class="gap ${g.change > 0.01 ? 'win' : g.change < -0.01 ? 'loss' : ''}">${pct(g.change)}</span></div>
     <div class="tn"><p><small>${T.then}, ${date(g.first.time)}</small><b>${setText(g.first.set)}</b></p>${spark(g)}<p><small>${T.now}, ${date(g.last.time)}</small><b>${setText(g.last.set)}</b></p></div></li>`;
   return `<section class="sec"><h2>${T.grown}</h2><p class="soft">${T.grownText(date(start, { day: 'numeric', month: 'long' }), up, list.length)} ${T.grownHow}</p>
-    <ul class="lifts two">${list.map(row).join('')}</ul>${list.length > cut ? `<button class="btn" id="allgrown">${T.grownAll(list.length)}</button>` : ''}</section>`;
+    <ul class="lifts two">${list.map(row).join('')}</ul>${list.length > CUT ? `<button class="btn all" data-all="grow">${T.grownAll(list.length)}</button>` : ''}</section>`;
 }
 const pct = (v) => (Math.abs(v) < 0.01 ? T.same : (v > 0 ? '+' : '−') + num(Math.abs(v) * 100, 0) + '%');
 /** Every outing in between, so the two numbers have a story. */
