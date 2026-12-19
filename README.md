@@ -52,7 +52,7 @@ Plain JavaScript modules, no framework, no build step, no dependencies. The draw
 ```
 public/js/engine.js   scoring, pure functions, all tested
 public/js/stage.js    the plates, the race line, the story image
-public/js/figures.js  63 movements, drawn from joint angles
+public/js/figures.js  over 160 movements with their own equipment, drawn from real joints
 public/js/app.js      screens
 public/js/demo.js     the sample lifter
 lib/hevy.js           OAuth, encrypted session, Hevy calls
@@ -66,7 +66,7 @@ Built with AI assistance (Claude), which the Hevy Labs rules allow. Type: [Archi
 Node 20 or later, nothing to install.
 
 ```bash
-npm test                # 32 tests, including the whole sign-in against a pretend Hevy
+npm test                # 34 tests, including the whole sign-in against a pretend Hevy
 MOCK=1 npm run dev      # http://localhost:3000, with that pretend Hevy
 ```
 

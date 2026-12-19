@@ -100,11 +100,21 @@ test('a lift nobody does any more is not part of now', () => {
   const s = E.toSessions([...[0, 7, 14].map((d) => work(d, [lift('gone', set(50, 8)), lift('kept', set(50, 8))])), ...[30, 40, 50].map((d) => work(d, [lift('kept', set(55, 8))]))]);
   assert.deepEqual(E.growth(s).map((g) => g.id), ['kept']);
 });
-test('every figure can be drawn, and lifts find the right one by id, by name and in Italian', async () => {
+test('every figure can be drawn, and no limb ever stretches or comes off its handle', async () => {
   const F = await import('../public/js/figures.js');
-  for (const k of F.KINDS) for (const t of [0, 0.5, 1]) assert.ok(!/NaN|undefined/.test(F.drawFigure(k, t)), k);
-  assert.equal(F.figureFor('C7973E0E', 'anything'), 'legpress');
-  for (const [name, k] of [['Leg Press 45', 'legpress'], ['Panca Piana (Bilanciere)', 'bench'], ['Trazioni', 'pullup'], ['My Romanian Deadlift', 'hinge'], ['Alzate Laterali (Cavo)', 'cablelateral'], ['Yoga', null]]) assert.equal(F.figureFor('custom', name), k, name);
+  let bad = 0;
+  const c = new Proxy({}, { get: () => (...a) => { if (a.some((x) => typeof x === 'number' && !Number.isFinite(x))) bad++; }, set: (o, k, v) => { if (typeof v === 'number' && !Number.isFinite(v)) bad++; return true; } });
+  for (const k of F.KINDS) for (const t of [0, 0.3, 0.7, 1]) { F.drawFigure(c, k, t, 100); assert.equal(bad, 0, k); }
+});
+test('each lift gets its own movement and its own equipment, by id, by name and in Italian', async () => {
+  const { figureFor } = await import('../public/js/figures.js');
+  assert.equal(figureFor('C7973E0E', 'anything'), 'legpress/plates');
+  assert.equal(figureFor('059E835D', 'Lento in Avanti (Macchina a Dischi)'), 'press/plates');
+  for (const [name, k] of [['Leg Press 45', 'legpress/plates'], ['Panca Piana (Bilanciere)', 'bench/bb'], ['Panca Piana (Manubri)', 'bench/db'], ['Trazioni', 'pullup/body'], ['My Romanian Deadlift', 'hinge/bb'], ['Alzate Laterali (Cavo)', 'lateral/cable'], ['Alzate Laterali (Macchina)', 'lateral/stack'], ['Curl Scott (Macchina)', 'preacher/stack'], ['Rematore al Cavo', 'cablerow/cable'], ['Yoga', null]]) assert.equal(figureFor('custom', name), k, name);
+});
+test('a bar only goes up by a pair of plates', () => {
+  const s = E.toSessions([0, 7, 14, 21].map((d, i) => work(d, [lift('wrist', set([30, 48.5, 50, 50][i], 12))])));
+  assert.equal(E.target(s, 'wrist', 75, 2.5, true).pick.w, 52.5);
 });
 test('then and now: steady progress grows, a new machine starts a new story, one bad day proves nothing', () => {
   const run = (sets) => E.growth(E.toSessions(sets.map(([w, r], i) => work(i * 7, [lift('x', set(w, r))]))))[0];

@@ -150,8 +150,7 @@ function viewNext() {
   const { tracks, next } = E.rotation(S.sessions);
   const cur = tracks.find((x) => x.session.id === S.track) ?? next;
   const name = (x) => esc(x.title) + (x.twin ? ` (${date(x.session.time, { weekday: 'short' })})` : '');
-  const step = S.unit === 'lb' ? 5 / LB : 2.5;
-  const goals = cur.session.lifts.map((l) => ({ id: l.id, g: E.target(S.sessions, l.id, S.bw, step) })).filter((x) => x.g?.status === 'ok');
+  const goals = cur.session.lifts.map((l) => ({ id: l.id, g: goal(l.id) })).filter((x) => x.g?.status === 'ok');
   const rest = cur.session.lifts.length - goals.length;
   const key = 'ticks.' + cur.session.id, ticks = new Set(store.get(key, []));
   $('#main').innerHTML = `
@@ -176,11 +175,15 @@ function viewNext() {
   animate($('#main'));
 }
 const goalText = (p, w) => `${w ? `${weight(p.w)} ${S.unit} × ` : '× '}${p.reps.every((r) => r === p.reps[0]) && p.kind !== 'hold' ? p.reps[0] + (p.reps.length > 1 ? `, ${p.reps.slice(1).join(', ')}` : '') : p.reps.join(', ')}`;
+/** "85 × 8, 8, 8" instead of the same weight three times over. */
+const setsText = (sets) => sets.reduce((out, s) => { const last = out.at(-1); last && s.r != null && s.w && last.w === s.w ? last.r.push(s.r) : out.push({ w: s.w, r: [s.r], s }); return out; }, []).map((g) => (g.r.length > 1 ? `${weight(g.w)}\u00a0× ${g.r.join(', ')}` : setText(g.s))).join(' + ');
+const goal = (id) => { const kit = figureFor(id, titleOf(id))?.split('/')[1]; return E.target(S.sessions, id, S.bw, S.unit === 'lb' ? 5 / LB : 2.5, ['bb', 'smith', 'plates'].includes(kit)); };
+const titleOf = (id) => { for (let i = S.sessions.length - 1; i >= 0; i--) { const l = S.sessions[i].lifts.find((x) => x.id === id); if (l) return l.title; } return ''; };
+const figure = (id, title, size = '') => { const fig = figureFor(id, title); return fig ? `<canvas class="fig ${size}" data-fig="${fig}" aria-hidden="true"></canvas>` : ''; };
 function goalRow(id, g, on) {
-  const p = g.pick, w = g.weighted && p.w > 0, text = p.kind === 'up' ? (g.moveAt ? T.pickWhy.up(g.moveAt) : T.pickWhy.upPlain(Math.min(...g.last.filter((s) => s.t !== 'warmup' && s.w === Math.max(...g.last.map((x) => x.w ?? 0))).map((s) => s.r)))) : T.pickWhy[p.kind];
-  const fig = figureFor(id, g.title);
-  return `<li class="${on ? 'done' : ''}"><div class="ex">${fig ? `<svg class="fig" viewBox="0 0 100 100" data-fig="${fig}" aria-hidden="true"></svg>` : ''}<div><h3>${esc(g.title)}</h3><p class="big">${goalText(p, w)}</p></div></div><div class="goal"><p><span class="kind">${T.pick[p.kind]}.</span> <span class="soft">${text}</span></p>
-    <p class="alt">${T.lastWas}: ${g.last.map(setText).join(', ')}${g.alt ? `<br>${cap(T.or)} ${goalText(g.alt, g.weighted && g.alt.w > 0)}` : ''}</p>
+  const p = g.pick, w = g.weighted && p.w > 0;
+  return `<li class="${on ? 'done' : ''}"><div class="ex">${figure(id, g.title)}<div><h3>${esc(g.title)}</h3><p class="big">${goalText(p, w)}</p></div></div><div class="goal"><p class="kind">${T.pick[p.kind]}</p>
+    <p class="alt">${T.lastWas}: ${setsText(g.last)}${g.alt ? `<br>${cap(T.or)} ${goalText(g.alt, g.weighted && g.alt.w > 0)}` : ''}</p>
     <button class="tick" data-id="${esc(id)}" aria-pressed="${on}" aria-label="${T.tick}: ${esc(g.title)}"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></li>`;
 }
 
@@ -221,18 +224,24 @@ function drawTrends(lifts) {
   const groups = Object.fromEntries(KINDS.map((k) => [k, []]));
   for (const l of lifts) { const t = E.trend(l); groups[t.kind].push({ l, t }); }
   const kinds = KINDS.filter((k) => groups[k].length), cur = groups[S.trend]?.length ? S.trend : kinds[0];
-  $('#trends').innerHTML = `<h2>${T.rivals}</h2><p class="soft">${T.rivalsText}</p>
+  $('#trends').innerHTML = `<h2>${T.rivals}</h2><p class="soft">${T.rivalsText}</p><p class="tally">${['win', 'even', 'loss'].map((k) => `<span><i class="${k}"></i>${T.key[k]}</span>`).join('')}</p>
     <div class="scroll">${kinds.map((k) => `<button class="chip ${k}" data-kind="${k}" aria-pressed="${k === cur}"><b>${groups[k].length}</b> ${T.trends[k]}</button>`).join('')}</div>
     <ul class="lifts two">${groups[cur].map(({ l, t }, i) => trendRow(l, t, i)).join('')}</ul>${groups[cur].length > CUT ? `<button class="btn all" data-all="recd">${T.grownAll(groups[cur].length)}</button>` : ''}`;
   document.querySelectorAll('[data-kind]').forEach((b) => (b.onclick = () => { S.trend = b.dataset.kind; const x = $('#trends .scroll').scrollLeft; drawTrends(lifts); $('#trends .scroll').scrollLeft = x; $(`[data-kind=${S.trend}]`).focus({ preventScroll: true }); }));
   moreButtons();
+  animate($('#main'));
+}
+/** One bar per time. Better goes one up, less goes one down, so the shape says it before any word does. */
+function steps(seq, all) {
+  const list = all ? seq : seq.slice(-8);
+  let y = 0;
+  const at = list.map((v) => (y += v === 'win' ? 1 : v === 'loss' ? -1 : 0)), lo = Math.min(0, ...at), hi = Math.max(0, ...at), span = Math.max(4, hi - lo);
+  return `<span class="steps ${all ? 'all' : ''}" aria-hidden="true">${list.map((v, i) => `<i class="${v}" style="height:${(22 + ((at[i] - lo) / span) * 78).toFixed(0)}%"></i>`).join('')}</span>`;
 }
 function trendRow(l, t, i) {
-  const parts = [['b', 'win'], ['s', 'even'], ['w', 'loss']].filter(([, k]) => l[k]), words = parts.map(([, k]) => T.tally[k](l[k])).join(', ');
-  const g = t.kind !== 'up' ? E.target(S.sessions, l.id, S.bw, S.unit === 'lb' ? 5 / LB : 2.5) : null;
-  const go = g?.status === 'ok' && g.pick.kind !== 'hold' ? `<p>${T.tryThis(goalText(g.pick, g.weighted && g.pick.w > 0))}.</p>` : '';
-  return `<li class="recd" ${i >= CUT ? 'hidden' : ''}><h3>${esc(l.title)}</h3><p class="state ${t.kind}">${T.trend[t.kind](t)}</p>${go}
-    <div class="rec" aria-hidden="true">${parts.map(([c, k]) => `<i class="${c}" style="flex:${l[k]}">${l[k]}</i>`).join('')}</div><p class="soft">${T.total(l.gaps.length)}: ${words}.</p></li>`;
+  const g = t.kind !== 'up' ? goal(l.id) : null, go = g?.status === 'ok' && g.pick.kind !== 'hold' ? `<p class="soft">${T.tryThis(goalText(g.pick.reps.every((r) => r === g.pick.reps[0]) ? { ...g.pick, reps: [g.pick.reps[0]] } : g.pick, g.weighted && g.pick.w > 0))}</p>` : '';
+  return `<li class="recd" ${i >= CUT ? 'hidden' : ''}><details><summary>${figure(l.id, l.title, 'small')}<div><h3>${esc(l.title)}</h3><p class="state ${t.kind}">${T.trend[t.kind](t)}</p>${go}</div>${steps(l.seq)}</summary>
+    ${steps(l.seq, true)}<p class="tally">${['win', 'even', 'loss'].map((k) => `<span><i class="${k}"></i><b>${l[k]}</b> ${T.key[k]}</span>`).join('')}</p></details></li>`;
 }
 const moreButtons = () => document.querySelectorAll('[data-all]').forEach((b) => (b.onclick = () => { document.querySelectorAll(`.${b.dataset.all}[hidden]`).forEach((x) => (x.hidden = false)); b.remove(); }));
 function grownSection(list) {

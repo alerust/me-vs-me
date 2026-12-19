@@ -269,7 +269,7 @@ export function rotation(sessions) {
 const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
 
 /** The smallest result that beats last time, scored with exactly the same rules as the race. */
-export function target(sessions, id, bw = 75, unitStep = 2.5) {
+export function target(sessions, id, bw = 75, unitStep = 2.5, plates = false) {
   const past = outings(sessions, sessions.length, id);
   if (!past.length) return null;
   const last = past[0].lift, sets = usable(last, bw);
@@ -300,9 +300,10 @@ export function target(sessions, id, bw = 75, unitStep = 2.5) {
     for (let i = 0; i < tops.length - 1; i++)
       if (tops[i].w && tops[i + 1].w && tops[i].w > tops[i + 1].w && tops[i].w / tops[i + 1].w < 1.15) ups.push(tops[i + 1].low);
     if (ups.length >= 2) moveAt = median(ups);
-    const used = [...new Set(past.flatMap((o) => o.lift.sets.map((s) => s.w)).filter((w) => w > 0))].sort((a, b) => a - b);
+    const used = [...new Set(past.slice(0, 12).flatMap((o) => o.lift.sets.map((s) => s.w)).filter((w) => w > 0))].sort((a, b) => a - b);
     const steps = used.slice(1).map((w, i) => w - used[i]).filter((d) => d >= unitStep * 0.45 && d <= 10);
-    const step = steps.length ? Math.max(Math.min(...steps), unitStep * 0.45) : unitStep;
+    // A bar is loaded with a plate on each side, so nothing smaller than the usual pair makes sense there.
+    const step = plates ? unitStep : steps.length ? Math.max(Math.min(...steps), unitStep * 0.45) : unitStep;
     const w2 = assisted ? Math.max(0, logged - step) : logged + step;
     const load2 = loadOf(id, { w: w2 }, bw);
     if (load2 > top && low > 3) // after heavy singles and triples, no nudge towards a new max
