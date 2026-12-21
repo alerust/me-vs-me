@@ -46,7 +46,6 @@ function viewRace() {
   const s = S.sessions[S.idx];
   race = E.race(S.sessions, S.idx, S.mode, S.bw);
   const can = (m) => m === 'last' || E.race(S.sessions, S.idx, m, S.bw).raced > 0;
-  const won = (v) => race.lifts.filter((l) => l.verdict === v).length;
   const raced = race.lifts.filter((l) => l.status === 'raced'), out = race.lifts.filter((l) => l.status !== 'raced');
   $('#main').innerHTML = `
   <section class="stage"><div class="wrap">
@@ -56,7 +55,8 @@ function viewRace() {
         <div>${esc(s.title)}<small>${esc(date(s.time, { weekday: 'long', day: 'numeric', month: 'long' }))}</small></div>
         <button class="btn round" id="next" aria-label="${T.next}" ${S.idx < S.sessions.length - 1 ? '' : 'disabled'}>${arrow(1)}</button>
       </div>
-      <h1 class="head" id="head" aria-live="polite"></h1>
+      <h1 class="head" id="head">${esc(headline(race))}</h1>
+      ${race.raced ? summary(raced) : ''}
       ${race.raced ? `<div class="acts"><button class="btn" id="replay">${T.skip}</button><button class="btn solid" id="share">${T.share}</button></div>` : `<p class="now">${T.noRaceText}</p>`}
       <div class="modes" role="group">${Object.keys(T.modes).map((m) => `<button data-mode="${m}" aria-pressed="${m === S.mode}" ${can(m) ? '' : 'disabled'}>${T.modes[m]}</button>`).join('')}</div>
       <p class="modehint">${T.modeHint[S.mode]}</p>
@@ -68,7 +68,7 @@ function viewRace() {
     </div>` : ''}
   </div></section>
   <div class="wrap">
-  ${raced.length ? `<section class="sec"><h2>${T.lifts}</h2><p class="soft">${T.record(won('win'), won('loss'), won('even'))} ${T.legend}</p>
+  ${raced.length ? `<section class="sec"><h2>${T.lifts}</h2><p class="soft">${T.tapLifts}</p>
     <ul class="lifts two">${raced.map(liftRow).join('')}</ul></section>` : ''}
   ${out.length ? `<section class="sec"><h2>${T.out}</h2><ul class="out">${out.map((l) => `<li><h3>${esc(l.title)}</h3><p class="soft">${why(l)}</p></li>`).join('')}</ul></section>` : ''}
   ${foot()}</div>`;
@@ -78,14 +78,24 @@ function viewRace() {
   if (!race.raced) { $('#head').textContent = T.noRace; return; }
   $('#replay').onclick = () => (raf ? finish() : play());
   $('#share').onclick = openShare;
+  animate($('#main'));
   $('#scrub').oninput = (e) => { stop(); t = +e.target.value; paint(); label(); };
   still.matches ? finish() : play();
 }
 const arrow = (d) => `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="${d < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const why = (l) => (l.status === 'reset' ? (l.change == null ? T.why.resetPlain : T.why.reset(num(Math.abs(l.change) * 100, 0) + '%')) : T.why[l.status]);
-const liftRow = (l) => `<li><div class="row"><h3>${esc(l.title)}</h3><span class="gap ${l.verdict}">${gapText(l.gap)}</span></div>
+/** The result at a glance, before any detail: one square per lift, the count, the best and the worst. */
+function summary(raced) {
+  const n = (k) => raced.filter((l) => l.verdict === k).length, by = [...raced].sort((a, b) => b.gap - a.gap);
+  const best = by[0].verdict === 'win' ? by[0] : null, worst = by.at(-1).verdict === 'loss' ? by.at(-1) : null;
+  const line = (label, l) => `<p class="bw"><span>${label}</span><b>${esc(l.title)}</b><em class="${l.verdict}">${gapText(l.gap)}</em></p>`;
+  return `<div class="sum"><div class="sq" aria-hidden="true">${raced.map((l) => `<i class="${l.verdict}"></i>`).join('')}</div>
+    <p class="count">${['win', 'even', 'loss'].map((k) => `<span><i class="${k}"></i><b>${n(k)}</b> ${T.sumKey[k](n(k))}</span>`).join('')}</p>
+    ${best ? line(T.bestLift, best) : ''}${worst ? line(T.worstLift, worst) : ''}</div>`;
+}
+const liftRow = (l) => `<li class="recd"><details><summary>${figure(l.id, l.title, 'small')}<div><h3>${esc(l.title)}</h3><span class="dots" aria-hidden="true">${l.pairs.map((p) => `<i class="${E.verdict(p.gap)}"></i>`).join('')}</span></div><span class="gap ${l.verdict}">${gapText(l.gap)}</span></summary>
   <div class="sets">${l.pairs.map((p) => `<div><b class="${E.verdict(p.gap)}">${p.now ? setText(p.now) : '–'}</b><span>${p.then ? setText(p.then) : '–'}</span></div>`).join('')}</div>
-  <p class="soft">${T.against} ${esc(date(l.when, { weekday: 'short', day: 'numeric', month: 'short' }))}</p></li>`;
+  <p class="soft">${T.against} ${esc(date(l.when, { weekday: 'short', day: 'numeric', month: 'short' }))}</p></details></li>`;
 
 function go(i) {
   if (i < 0 || i >= S.sessions.length) return;
@@ -109,14 +119,12 @@ function paint() {
 }
 function label() {
   const n = race.points.length, done = t >= n, p = race.points[Math.min(n - 1, Math.max(0, Math.ceil(t) - 1))];
-  $('#head').textContent = done ? headline(race) : cap(T.vs(rivalName(race)));
   $('#replay').textContent = raf ? T.skip : T.replay;
   $('#scrub').value = t;
   $('#scrub').setAttribute('aria-valuetext', `${p.title}, ${T.set(p.set)}, ${gapText(p.total)}`);
   if (done) {
     $('#road').setAttribute('aria-label', headline(race));
-    const top = race.lifts.filter((l) => l.status === 'raced').sort((a, b) => (race.total < 0 ? a.gap - b.gap : b.gap - a.gap))[0];
-    $('#now').innerHTML = E.verdict(top.gap) === 'even' ? '' : `<b>${esc((top.gap > 0 ? T.made : T.cost)(top.title, gapText(top.gap)))}</b>${T.shareOf(race.lifts.filter((l) => l.verdict === 'win').length, race.raced)}`;
+    $('#now').textContent = T.scrubHint;
   } else {
     const a = p.now ? setText(p.now) : T.missed, b = p.then ? setText(p.then) : T.extra;
     $('#now').innerHTML = `<b>${esc(p.title)}, ${T.set(p.set)}</b>${a} <span aria-hidden="true">/</span> ${b}`;

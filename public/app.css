@@ -37,7 +37,13 @@ a{color:inherit}
 .pick div{text-align:center;font-weight:600;line-height:1.25}
 .pick small{display:block;font-size:14px;font-weight:500}
 .pick .btn:disabled{opacity:.25}
-.head{min-height:3.2em;font-size:clamp(30px,8.2vw,56px)}
+.head{font-size:clamp(28px,7.6vw,56px)}
+.sum{display:grid;gap:8px}
+.sq{display:flex;flex-wrap:wrap;gap:6px}.sq i,.count i{width:26px;height:26px;border-radius:7px;background:#fff;box-shadow:inset 0 0 0 2px var(--on)}
+.sq i.win,.count i.win{background:#08763f;box-shadow:none}.sq i.loss,.count i.loss{background:#c21f30;box-shadow:none}
+.count{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:17px;font-weight:600}.count span{display:inline-flex;align-items:center;gap:7px}.count i{width:15px;height:15px;border-radius:4px}.count b{font-family:var(--wide);font-size:19px}
+.bw{display:flex;align-items:baseline;gap:8px;font-size:16px}.bw span{flex:none}.bw b{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bw em{flex:none;font-style:normal;font-family:var(--wide);font-size:18px}.bw .win{color:#08763f}.bw .loss{color:#c21f30}
+.dots{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}.dots i{width:12px;height:12px;border-radius:3px;background:var(--even)}.dots i.win{background:var(--up)}.dots i.loss{background:var(--down)}
 .road{display:block;width:100vw;height:250px;margin:0 calc(50% - 50vw)}
 .now{min-height:48px;text-align:center;line-height:1.35}
 .now b{font-weight:700;display:block}
@@ -60,7 +66,7 @@ a{color:inherit}
  .road{width:100%;height:320px;margin:0}.pick{margin:0 -10px;justify-content:flex-start;gap:12px}
  .acts{justify-content:flex-start}.modehint{text-align:left}.tracebox{height:120px}
 }
-@media(max-width:899px){.left,.right{display:contents}.pick{order:0}.head{order:1}.road{order:2}.now{order:3}.tracebox{order:4}.acts{order:5}.modes{order:6}.modehint{order:7}}
+@media(max-width:899px){.left,.right{display:contents}.pick{order:0}.head{order:1}.sum{order:2}.road{order:3}.now{order:4}.tracebox{order:5}.acts{order:6}.modes{order:7}.modehint{order:8}}
 
 .sec{padding:34px 0 6px}
 .sec>.soft{margin-top:6px;max-width:60ch}

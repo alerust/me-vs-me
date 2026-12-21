@@ -8,6 +8,11 @@ export const ASSISTED = new Set(['E9E4089F', 'D23C609B', '2C37EC5E', '4B4BF8C2']
 export const SET_CAP = 3; // one set can never swing a race by more than this many reps
 export const EXTRA_SET = 1; // an extra set is worth +1 rep, a missed set costs 1
 export const EVEN = 0.5; // below half a rep it is a draw
+// Going up a weight step is progress even when the reps dip: that is how double progression works
+// (reach the top of the range, add weight, start again lower). So a real step up is worth this many reps,
+// and a step back down costs the same, which keeps going up and down from being a free win.
+export const STEP_BONUS = 1.5;
+const isStep = (a, b) => Math.abs(a - b) >= Math.min(2.5, b * 0.02) - 1e-9;
 const DAY = 864e5;
 
 const num = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
@@ -75,11 +80,15 @@ export function loadOf(id, set, bw) {
 const usable = (l, bw) => l.sets.filter((s) => s.r > 0).map((s) => ({ ...s, load: loadOf(l.id, s, bw) }));
 const e1 = (load, r) => load * (1 + r / 30); // Epley
 
-/** Gap of one set against another, in reps at the old weight. Same weight: simply the rep difference. */
+/** Gap of one set against another, in reps at the old weight. Same weight: simply the rep difference.
+ *  Different weight: Epley converts it, plus the step bonus. */
 export function repGap(now, then) {
   let g;
   if (now.load == null || then.load == null) g = now.r - then.r;
-  else g = 30 * (e1(now.load, now.r) / then.load - 1) - then.r;
+  else {
+    g = 30 * (e1(now.load, now.r) / then.load - 1) - then.r;
+    if (isStep(now.load, then.load)) g += Math.sign(now.load - then.load) * STEP_BONUS;
+  }
   return Math.max(-SET_CAP, Math.min(SET_CAP, g));
 }
 
@@ -294,7 +303,7 @@ export function target(sessions, id, bw = 75, unitStep = 2.5, plates = false) {
     return c.status === 'raced' && c.verdict === 'loss';
   });
 
-  let up = null, moveAt = null;
+  let up = null, moveAt = null, step = unitStep;
   if (weighted) {
     const ups = [];
     for (let i = 0; i < tops.length - 1; i++)
@@ -303,16 +312,21 @@ export function target(sessions, id, bw = 75, unitStep = 2.5, plates = false) {
     const used = [...new Set(past.slice(0, 12).flatMap((o) => o.lift.sets.map((s) => s.w)).filter((w) => w > 0))].sort((a, b) => a - b);
     const steps = used.slice(1).map((w, i) => w - used[i]).filter((d) => d >= unitStep * 0.45 && d <= 10);
     // A bar is loaded with a plate on each side, so nothing smaller than the usual pair makes sense there.
-    const step = plates ? unitStep : steps.length ? Math.max(Math.min(...steps), unitStep * 0.45) : unitStep;
-    const w2 = assisted ? Math.max(0, logged - step) : logged + step;
-    const load2 = loadOf(id, { w: w2 }, bw);
+    step = plates ? unitStep : steps.length ? Math.max(Math.min(...steps), unitStep * 0.45) : unitStep;
+  }
+  const at = Math.max(5, Math.min(20, moveAt ?? 12));
+  if (weighted) {
+    // At the top of your range the reps may drop after the step: that is the step bonus at work.
+    // Below it, the heavier option has to be as strong on its own, so it never invites a sloppy jump.
+    const top2 = low >= at, w2 = assisted ? Math.max(0, logged - step) : logged + step, load2 = loadOf(id, { w: w2 }, bw);
+    const plain = (a, b) => 30 * (e1(a.load, a.r) / b.load - 1) - b.r;
     if (load2 > top && low > 3) // after heavy singles and triples, no nudge towards a new max
-      for (let r = 1; r <= low + 1; r++) {
-        const gain = main.reduce((s, x) => s + repGap({ load: load2, r }, x), 0);
+      // Never more than four reps below today: 12 → 8 after a step is double progression, 12 → 4 is a different exercise.
+      for (let r = Math.min(low, Math.max(5, low - 4)); r <= low + 1; r++) {
+        const gain = main.reduce((s, x) => s + (top2 ? repGap({ load: load2, r }, x) : plain({ load: load2, r }, x)), 0);
         if (gain >= EVEN) { up = { kind: 'up', w: w2, reps: main.map(() => r) }; break; }
       }
   }
-  const at = Math.max(5, Math.min(20, moveAt ?? 12));
   const stuck = tops.length >= 5 && tops.slice(0, 5).every((t) => t.w === tops[0].w) && low > at + 3;
   const hold = { kind: 'hold', w: logged, reps: main.map((s) => s.r) };
   const pick = losing ? hold : up && low >= at && !stuck ? up : rep;

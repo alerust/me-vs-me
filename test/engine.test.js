@@ -13,7 +13,16 @@ test('same weight: the gap is the rep difference', () => {
   near(E.repGap({ load: 80, r: 10 }, { load: 80, r: 8 }), 2);
   near(E.repGap({ load: null, r: 9 }, { load: null, r: 10 }), -1);
 });
-test('heavier weight is converted into reps at the old weight', () => near(E.repGap({ load: 82.5, r: 8 }, { load: 80, r: 8 }), 1.1875));
+test('heavier weight is converted into reps at the old weight, and a real step up counts on top', () => {
+  near(E.repGap({ load: 82.5, r: 8 }, { load: 80, r: 8 }), 1.1875 + E.STEP_BONUS);
+  near(E.repGap({ load: 81, r: 8 }, { load: 80, r: 8 }), 0.475);
+});
+test('double progression: 90 × 10 then 92.5 × 8 is a step forward, and going back down is not', () => {
+  const a = lift('press', set(90, 10), set(90, 10), set(90, 10)), b = lift('press', set(92.5, 8), set(92.5, 8), set(92.5, 8));
+  assert.equal(E.compareLift(b, a, 7, 75).verdict, 'win');
+  assert.equal(E.compareLift(a, b, 7, 75).verdict, 'loss');
+  assert.equal(E.compareLift(lift('press', set(92.5, 6), set(92.5, 6), set(92.5, 6)), a, 7, 75).verdict, 'loss', 'losing four reps for 2.5 kg is not progress');
+});
 test('one set cannot swing the race by more than the cap', () => near(E.repGap({ load: 20, r: 40 }, { load: 20, r: 10 }), E.SET_CAP));
 
 test('a back-off set is compared with a back-off set, even after an extra heavy one', () => {

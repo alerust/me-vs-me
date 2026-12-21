@@ -19,6 +19,8 @@ const en = {
   set: (n) => `set ${n}`, extra: 'extra set', missed: 'set not done', gapNow: 'Gap',
   lifts: 'Lift by lift', evenLabel: 'Even', record: (w, l, e) => `${w} won, ${l} lost, ${e} even.`, legend: 'This workout in bold, the one it races underneath.',
   out: 'Not in the race',
+  sumKey: { win: () => 'better', even: () => 'same', loss: () => 'worse' }, bestLift: 'Best', worstLift: 'To win back',
+  tapLifts: 'Tap a lift to see its sets: this workout in bold, the one it races underneath.', scrubHint: 'Drag across the chart to replay it set by set.',
   why: {
     new: 'First time on record. It races from next time.',
     timed: 'Timed or distance work. Nothing to count in reps.',
@@ -66,7 +68,7 @@ const en = {
   how: 'How it is scored',
   howList: [
     'The gap is in reps. Same weight: the difference in reps. Different weight: your set is converted into reps at last time’s weight with the Epley formula.',
-    'Example: 82.5 kg × 8 against 80 kg × 8 counts as 1.2 reps ahead.',
+    'Going up a weight step counts as 1.5 reps on top, and going back down takes them off. So 92.5 kg × 8 after 90 kg × 10 is a step forward: that is how you progress, reach the top of your range, add weight, start again lower.',
     'An extra set is worth 1 rep, a missed set costs 1. One set can never swing the race by more than 3.',
     'Warm-up sets do not count. Timed and distance exercises sit out.',
     'The conversion is an estimate, and it gets rougher above about 12 reps.',
@@ -95,6 +97,8 @@ const it = {
   set: (n) => `serie ${n}`, extra: 'serie in più', missed: 'serie non fatta', gapNow: 'Distacco',
   lifts: 'Esercizio per esercizio', evenLabel: 'Pari', record: (w, l, e) => `${w} ${w === 1 ? 'vinto' : 'vinti'}, ${l} ${l === 1 ? 'perso' : 'persi'}, ${e} pari.`, legend: 'In grassetto questo allenamento, sotto la volta di confronto.',
   out: 'Fuori gara',
+  sumKey: { win: () => 'meglio', even: (n) => (n === 1 ? 'uguale' : 'uguali'), loss: () => 'peggio' }, bestLift: 'Il migliore', worstLift: 'Da recuperare',
+  tapLifts: 'Tocca un esercizio per vedere le serie: in grassetto questo allenamento, sotto la volta di confronto.', scrubHint: 'Trascina sul grafico per rivederla serie per serie.',
   why: {
     new: 'Prima volta registrata. Corre dalla prossima.',
     timed: 'Esercizio a tempo o a distanza: non si conta in ripetizioni.',
@@ -142,7 +146,7 @@ const it = {
   how: 'Come si calcola',
   howList: [
     'Il distacco è in ripetizioni. Stesso peso: la differenza di ripetizioni. Peso diverso: la tua serie viene convertita in ripetizioni al peso dell’altra volta con la formula di Epley.',
-    'Esempio: 82,5 kg × 8 contro 80 kg × 8 vale 1,2 ripetizioni di vantaggio.',
+    'Salire di peso vale 1,5 ripetizioni in più, tornare indietro le toglie. Così 92,5 kg × 8 dopo 90 kg × 10 conta come un passo avanti: è la progressione classica, arrivi in cima al range, sali di peso e riparti più in basso.',
     'Una serie in più vale 1 ripetizione, una in meno ne toglie 1. Una singola serie non sposta mai la gara di più di 3.',
     'Le serie di riscaldamento non contano. Gli esercizi a tempo o a distanza restano fuori.',
     'La conversione è una stima, e sopra le 12 ripetizioni circa diventa meno precisa.',

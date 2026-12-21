@@ -24,7 +24,7 @@ Built for **Hevy Labs 2026**, category **Data visualization**. Independent proje
 
 ## How it is scored
 
-- The gap is in **reps**, a unit every lifter already understands. Same weight: the difference in reps. Different weight: the set is converted into reps at last time's weight, using the Epley formula. 82.5 kg × 8 against 80 kg × 8 is 1.2 reps ahead.
+- The gap is in **reps**, a unit every lifter already understands. Same weight: the difference in reps. Different weight: the set is converted into reps at last time's weight, using the Epley formula, and a real step up in weight counts 1.5 reps on top (a step back down costs the same). So 92.5 kg × 8 after 90 kg × 10 is a win, as double progression says it should be.
 - Sets are paired **like with like**, so a back-off set is never compared with a top set, even if you added one in between.
 - An extra set is worth 1 rep, a missed set costs 1. One set can never swing the race by more than 3.
 - Each lift races **its own** last outing, so it works with or without routines, when you swap days, and when you split one workout in two.
@@ -66,7 +66,7 @@ Built with AI assistance (Claude), which the Hevy Labs rules allow. Type: [Archi
 Node 20 or later, nothing to install.
 
 ```bash
-npm test                # 34 tests, including the whole sign-in against a pretend Hevy
+npm test                # 35 tests, including the whole sign-in against a pretend Hevy
 MOCK=1 npm run dev      # http://localhost:3000, with that pretend Hevy
 ```
 
