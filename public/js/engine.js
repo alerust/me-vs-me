@@ -328,8 +328,8 @@ export function target(sessions, id, bw = 75, unitStep = 2.5, plates = false) {
     const top2 = low >= at, w2 = assisted ? Math.max(0, logged - step) : logged + step, load2 = loadOf(id, { w: w2 }, bw);
     const plain = (a, b) => 30 * (e1(a.load, a.r) / b.load - 1) - b.r;
     if (load2 > top && low > 3 && !tough) // after heavy singles and triples, no nudge towards a new max
-      // Never more than four reps below today: 12 → 8 after a step is double progression, 12 → 4 is a different exercise.
-      for (let r = Math.min(low, Math.max(5, low - 4)); r <= low + 1; r++) {
+      // After a step the reps drop by two or three, never more: 12 → 9 is double progression, 12 → 4 is a different exercise.
+      for (let r = Math.min(low, Math.max(5, low - 3)); r <= low + 1; r++) {
         const gain = main.reduce((s, x) => s + (top2 ? repGap({ load: load2, r }, x) : plain({ load: load2, r }, x)), 0);
         if (gain >= EVEN) { up = { kind: 'up', w: w2, reps: main.map(() => r) }; break; }
       }
