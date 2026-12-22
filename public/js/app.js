@@ -191,7 +191,7 @@ const figure = (id, title, size = '') => { const fig = figureFor(id, title); ret
 function goalRow(id, g, on) {
   const p = g.pick, w = g.weighted && p.w > 0;
   return `<li class="${on ? 'done' : ''}"><div class="ex">${figure(id, g.title)}<div><h3>${esc(g.title)}</h3><p class="big">${goalText(p, w)}</p></div></div><div class="goal"><p class="kind">${g.tough && p.kind !== 'hold' ? T.tough(g.rpe && String(g.rpe).replace('.', S.lang === 'it' ? ',' : '.')) : T.pick[p.kind]}</p>
-    <p class="alt">${T.lastWas}: ${setsText(g.last)}${g.alt ? `<br>${cap(T.or)} ${goalText(g.alt, g.weighted && g.alt.w > 0)}` : ''}</p>
+    <p class="alt">${T.lastWas}: ${setsText(g.last)}${g.alt ? `<br>${T.altWhy[g.alt.why](g.alt.stall + 1)} ${goalText(g.alt, g.weighted && g.alt.w > 0)}` : ''}</p>
     <button class="tick" data-id="${esc(id)}" aria-pressed="${on}" aria-label="${T.tick}: ${esc(g.title)}"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></li>`;
 }
 

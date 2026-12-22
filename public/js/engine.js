@@ -337,7 +337,17 @@ export function target(sessions, id, bw = 75, unitStep = 2.5, plates = false) {
   const stuck = tops.length >= 5 && tops.slice(0, 5).every((t) => t.w === tops[0].w) && low > at + 3;
   const hold = { kind: 'hold', w: logged, reps: main.map((s) => s.r) };
   const pick = losing ? hold : up && low >= at && !stuck ? up : rep;
-  return { ...base, status: 'ok', weighted, tough, rpe, pick, alt: losing ? null : pick === up ? rep : stuck ? null : up, moveAt: moveAt && at };
+  // How many times in a row the top sets have not moved at this weight.
+  let stall = 0;
+  while (stall + 1 < past.length && tops[stall].w === tops[stall + 1].w) {
+    const c = compareLift(topOnly(past[stall].lift), topOnly(past[stall + 1].lift), 7, bw);
+    if (c.status !== 'raced' || c.verdict === 'win') break;
+    stall++;
+  }
+  // A second option only where double progression itself would offer one: the heavier weight is not there,
+  // or the same target has not moved for two sessions or more. Otherwise one clear goal.
+  const alt = losing ? null : pick === up ? { ...rep, why: 'noWeight' } : up && stall >= 2 && !stuck ? { ...up, why: 'stuck', stall } : null;
+  return { ...base, status: 'ok', weighted, tough, rpe, pick, alt, stall, moveAt: moveAt && at };
 }
 
 /** Every outing of one lift since the last reset, oldest first: its best set, and how it went against the time before. */

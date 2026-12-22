@@ -157,6 +157,14 @@ test('a heavier weight with fewer reps is not a losing streak: next time is one 
   assert.equal(g.pick.kind, 'rep');
   assert.deepEqual([g.pick.w, ...g.pick.reps], [95, 9, 8, 8]);
 });
+test('a second option only when the heavier weight is not there, or after two sessions without progress', () => {
+  const at = (...reps) => E.target(E.toSessions(reps.map((r, i) => work(i * 7, [lift('ld', set(95, r[0]), set(95, r[1]), set(95, r[2]))]))), 'ld');
+  assert.equal(at([8, 8, 8], [8, 9, 9], [8, 10, 10]).alt, null, 'still climbing: one goal');
+  const stuck = at([8, 10, 10], [8, 10, 10], [8, 10, 10]).alt;
+  assert.equal(stuck.why, 'stuck'); assert.equal(stuck.kind, 'up'); assert.equal(stuck.stall + 1, 3);
+  const top = E.target(E.toSessions([0, 7, 14].map((d, i) => work(d, [lift('row', ...[1, 2, 3].map(() => set(70, 10 + i)))]))), 'row');
+  assert.equal(top.pick.kind, 'up'); assert.equal(top.alt.why, 'noWeight'); assert.equal(top.alt.w, 70);
+});
 test('a bar only goes up by a pair of plates', () => {
   const s = E.toSessions([0, 7, 14, 21].map((d, i) => work(d, [lift('wrist', set([30, 48.5, 50, 50][i], 12))])));
   assert.equal(E.target(s, 'wrist', 75, 2.5, true).pick.w, 52.5);
