@@ -39,8 +39,9 @@ const en = {
   ahead: 'ahead of past you', behind: 'behind', best: 'Best workout', streak: 'In a row right now', rate: 'Workouts better than the last',
   grown: 'Then and now', grownText: (d, a, b) => `Since ${d}, ${a} of ${b} lifts have grown. On the left your best set back then, on the right your best set now.`,
   grownHow: 'The percentage counts weight and reps together.', then: 'At the start', now: 'Now', grownAll: (n) => `Show all ${n} lifts`, same: 'Same',
-  rivals: 'How each lift is going', rivalsText: 'Each bar is a time you did it, newest on the right. Going up? You are growing.', key: { win: 'better', even: 'same', loss: 'less' }, tapBars: 'Tap a lift to see all of them.',
+  rivals: 'How each lift is going', rivalsText: 'For each lift: your best set a few times ago, and your best set last time. Tap one to see every time.', key: { win: 'better', even: 'same', loss: 'less' }, tapBars: 'Tap a lift to see all of them.',
   trends: { up: 'Growing', flat: 'Stuck', down: 'Slipping', mixed: 'Up and down' },
+  word: { up: () => 'Growing', down: () => 'Slipping', flat: (t) => (t.run ? `Stuck for ${t.run} times` : 'Stuck'), mixed: () => 'Up and down' }, inTimes: (n) => `over ${n} times`,
   trend: {
     up: (t) => `${t.n} of ${t.of} better`, down: (t) => `${t.n} of ${t.of} worse`,
     flat: (t) => (t.run ? `Stuck for ${t.run} times` : `${t.n} of ${t.of} the same`), mixed: () => 'Up and down',
@@ -119,8 +120,9 @@ const it = {
   ahead: 'davanti al te di prima', behind: 'dietro', best: 'Il migliore', streak: 'Di fila, adesso', rate: 'Allenamenti meglio del precedente',
   grown: 'Prima e adesso', grownText: (d, a, b) => `Dal ${d}, ${a} esercizi su ${b} sono cresciuti. A sinistra la tua serie migliore di allora, a destra quella di adesso.`,
   grownHow: 'La percentuale conta insieme peso e ripetizioni.', then: 'All’inizio', now: 'Adesso', grownAll: (n) => `Mostra tutti i ${n} esercizi`, same: 'Uguale',
-  rivals: 'Come va ogni esercizio', rivalsText: 'Ogni barra è una volta che l’hai fatto, l’ultima è a destra. Se salgono, stai crescendo.', key: { win: 'meglio', even: 'uguale', loss: 'meno' }, tapBars: 'Tocca un esercizio per vederle tutte.',
+  rivals: 'Come va ogni esercizio', rivalsText: 'Per ogni esercizio: la tua serie migliore di qualche volta fa e quella dell’ultima volta. Toccalo per vederle tutte.', key: { win: 'meglio', even: 'uguale', loss: 'meno' }, tapBars: 'Tocca un esercizio per vederle tutte.',
   trends: { up: 'In crescita', flat: 'Fermi', down: 'In calo', mixed: 'Su e giù' },
+  word: { up: () => 'In crescita', down: () => 'In calo', flat: (t) => (t.run ? `Fermo da ${t.run} volte` : 'Fermo'), mixed: () => 'Su e giù' }, inTimes: (n) => `in ${n} volte`,
   trend: {
     up: (t) => `${t.n} su ${t.of} meglio`, down: (t) => `${t.n} su ${t.of} peggio`,
     flat: (t) => (t.run ? `Fermo da ${t.run} volte` : `${t.n} su ${t.of} uguale`), mixed: () => 'Su e giù',

@@ -161,3 +161,9 @@ dialog::backdrop{background:rgba(23,21,13,.55)}
 .load svg{width:150px;animation:roll 1.5s linear infinite}
 @keyframes roll{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.arrow{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--even);color:var(--ink)}
+.arrow.up{background:var(--up);color:var(--bg)}.arrow.down{background:var(--down);color:var(--bg)}.arrow.mixed{background:none;box-shadow:inset 0 0 0 2.5px var(--ink)}
+.ba{font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;margin-top:3px;line-height:1.3}.ba span{color:var(--soft);font-weight:500}.ba small{font-weight:500;font-size:14px;color:var(--soft);white-space:nowrap}
+.hist{list-style:none;padding:0;margin:0 0 4px;font-variant-numeric:tabular-nums}.hist li{display:grid;grid-template-columns:minmax(0,7.6em) 1fr auto;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);font-size:15.5px}
+.hist li>span:first-child{color:var(--soft)}.hist b{font-family:var(--wide);font-size:16px}.hist b.even{color:var(--soft)}

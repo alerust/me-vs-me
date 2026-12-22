@@ -301,8 +301,12 @@ export function target(sessions, id, bw = 75, unitStep = 2.5, plates = false) {
     const w = u.length && u[0].load != null ? Math.max(...u.map((s) => s.load)) : null;
     return { w, low: w == null ? null : Math.min(...u.filter((s) => s.load === w).map((s) => s.r)) };
   });
+  // Two real losses in a row: fewer reps on the top sets, at a weight that did not go up. Then match last time first.
+  // A drop that comes with a heavier weight is double progression, and light back-off sets do not count here.
+  const topOnly = (l) => { const u = usable(l, bw), m = Math.max(...u.map((x) => x.load ?? 0)); return { ...l, sets: l.sets.filter((x) => x.r > 0 && (loadOf(l.id, x, bw) ?? 0) === m) }; };
   const losing = past.length >= 3 && [0, 1].every((i) => {
-    const c = compareLift(past[i].lift, past[i + 1].lift, 7, bw);
+    if (tops[i].w != null && tops[i + 1].w != null && tops[i].w > tops[i + 1].w) return false;
+    const c = compareLift(topOnly(past[i].lift), topOnly(past[i + 1].lift), 7, bw);
     return c.status === 'raced' && c.verdict === 'loss';
   });
 
@@ -334,6 +338,36 @@ export function target(sessions, id, bw = 75, unitStep = 2.5, plates = false) {
   const hold = { kind: 'hold', w: logged, reps: main.map((s) => s.r) };
   const pick = losing ? hold : up && low >= at && !stuck ? up : rep;
   return { ...base, status: 'ok', weighted, tough, rpe, pick, alt: losing ? null : pick === up ? rep : stuck ? null : up, moveAt: moveAt && at };
+}
+
+/** Every outing of one lift since the last reset, oldest first: its best set, and how it went against the time before. */
+export function history(sessions, id, bw = 75) {
+  const out = [];
+  for (const s of sessions) {
+    const l = s.lifts.find((x) => x.id === id), best = l && bestSet(l, bw);
+    if (!best) continue;
+    const prev = out.at(-1), c = prev ? compareLift(l, prev.lift, (s.time - prev.time) / DAY, bw) : null;
+    if (c?.status === 'reset') out.length = 0;
+    out.push({ time: s.time, lift: l, best, gap: c?.status === 'raced' ? c.gap : null });
+  }
+  return out;
+}
+
+/**
+ * Better than a few times ago? The oldest of the last `n` outings against the newest, scored like the race
+ * (so a step up in weight counts). Flat with wins and losses on the way is "up and down".
+ */
+export function progress(sessions, id, bw = 75, n = 6) {
+  const history_ = history(sessions, id, bw), w = history_.slice(-n), a = w[0], b = w.at(-1);
+  let run = 0;
+  while (run < history_.length - 1 && history_.at(-1 - run).gap != null && Math.abs(history_.at(-1 - run).gap) < EVEN) run++;
+  // The sets at the top weight: what a lifter calls "what I did".
+  const work = (l) => { const u = usable(l, bw), top = Math.max(...u.map((x) => x.load ?? 0)); return u.filter((x) => (x.load ?? 0) === top); };
+  if (!a || a === b) return { kind: 'flat', run, from: a && work(a.lift), to: b && work(b.lift), times: w.length, history: history_ };
+  const c = compareLift(b.lift, a.lift, (b.time - a.time) / DAY, bw), net = c.status === 'raced' ? c.gap : repGap(b.best, a.best);
+  const swings = w.some((o) => o.gap >= EVEN) && w.some((o) => o.gap <= -EVEN);
+  const kind = net >= EVEN ? 'up' : net <= -EVEN ? 'down' : swings ? 'mixed' : 'flat';
+  return { kind, net, run: kind === 'flat' && run >= 2 ? run : 0, from: work(a.lift), to: work(b.lift), times: w.length, history: history_ };
 }
 
 /** kg or lb? People who lift in pounds have kg values that only look round once converted. */

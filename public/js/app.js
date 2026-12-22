@@ -200,7 +200,7 @@ const KINDS = ['up', 'flat', 'down', 'mixed'];
 function viewProgress() {
   const z = E.season(S.sessions, S.bw);
   if (!z.races.length) return viewFew();
-  const lifts = z.lifts.filter((l) => E.current(l.time, S.sessions)), count = (k) => lifts.filter((l) => E.trend(l).kind === k).length;
+  const lifts = z.lifts.filter((l) => E.current(l.time, S.sessions)), count = (k) => lifts.filter((l) => E.progress(S.sessions, l.id, S.bw).kind === k).length;
   const hi = Math.max(4, ...z.races.map((r) => r.total)), lo = Math.min(-4, ...z.races.map((r) => r.total)), H = 184, y = (v) => ((hi - v) / (hi - lo)) * H;
   const best = z.races.reduce((a, b) => (b.total > a.total ? b : a)), rest = ['flat', 'down', 'mixed'].filter(count).map((k) => T.nowText[k](count(k))).join(', ');
   let month = -1;
@@ -230,26 +230,25 @@ const CUT = 8; // long lists start short
 /** Where every lift stands, in plain words, and what to try on the ones that stopped moving. */
 function drawTrends(lifts) {
   const groups = Object.fromEntries(KINDS.map((k) => [k, []]));
-  for (const l of lifts) { const t = E.trend(l); groups[t.kind].push({ l, t }); }
+  for (const l of lifts) { const t = E.progress(S.sessions, l.id, S.bw); groups[t.kind].push({ l, t }); }
   const kinds = KINDS.filter((k) => groups[k].length), cur = groups[S.trend]?.length ? S.trend : kinds[0];
-  $('#trends').innerHTML = `<h2>${T.rivals}</h2><p class="soft">${T.rivalsText}</p><p class="tally">${['win', 'even', 'loss'].map((k) => `<span><i class="${k}"></i>${T.key[k]}</span>`).join('')}</p>
+  $('#trends').innerHTML = `<h2>${T.rivals}</h2><p class="soft">${T.rivalsText}</p>
     <div class="scroll">${kinds.map((k) => `<button class="chip ${k}" data-kind="${k}" aria-pressed="${k === cur}"><b>${groups[k].length}</b> ${T.trends[k]}</button>`).join('')}</div>
     <ul class="lifts two">${groups[cur].map(({ l, t }, i) => trendRow(l, t, i)).join('')}</ul>${groups[cur].length > CUT ? `<button class="btn all" data-all="recd">${T.grownAll(groups[cur].length)}</button>` : ''}`;
   document.querySelectorAll('[data-kind]').forEach((b) => (b.onclick = () => { S.trend = b.dataset.kind; const x = $('#trends .scroll').scrollLeft; drawTrends(lifts); $('#trends .scroll').scrollLeft = x; $(`[data-kind=${S.trend}]`).focus({ preventScroll: true }); }));
   moreButtons();
   animate($('#main'));
 }
-/** One bar per time. Better goes one up, less goes one down, so the shape says it before any word does. */
-function steps(seq, all) {
-  const list = all ? seq : seq.slice(-8);
-  let y = 0;
-  const at = list.map((v) => (y += v === 'win' ? 1 : v === 'loss' ? -1 : 0)), lo = Math.min(0, ...at), hi = Math.max(0, ...at), span = Math.max(4, hi - lo);
-  return `<span class="steps ${all ? 'all' : ''}" aria-hidden="true">${list.map((v, i) => `<i class="${v}" style="height:${(22 + ((at[i] - lo) / span) * 78).toFixed(0)}%"></i>`).join('')}</span>`;
-}
+const ARROW = { up: 'M12 19V5M5.5 11.5L12 5l6.5 6.5', down: 'M12 5v14M5.5 12.5L12 19l6.5-6.5', flat: 'M5 12h14M12.5 5.5L19 12l-6.5 6.5', mixed: 'M8 19V5M4 9l4-4 4 4M16 5v14M12 15l4 4 4-4' };
+const trendArrow = (k) => `<span class="arrow ${k}" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="${ARROW[k]}" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+/** Am I better at it? The arrow says it, then the numbers: the best set a few times ago and the best set now. Tap for every time. */
 function trendRow(l, t, i) {
+  const h = t.history;
   const g = t.kind !== 'up' ? goal(l.id) : null, go = g?.status === 'ok' && g.pick.kind !== 'hold' ? `<p class="soft">${T.tryThis(goalText(g.pick.reps.every((r) => r === g.pick.reps[0]) ? { ...g.pick, reps: [g.pick.reps[0]] } : g.pick, g.weighted && g.pick.w > 0))}</p>` : '';
-  return `<li class="recd" ${i >= CUT ? 'hidden' : ''}><details><summary>${figure(l.id, l.title, 'small')}<div><h3>${esc(l.title)}</h3><p class="state ${t.kind}">${T.trend[t.kind](t)}</p>${go}</div>${steps(l.seq)}</summary>
-    ${steps(l.seq, true)}<p class="tally">${['win', 'even', 'loss'].map((k) => `<span><i class="${k}"></i><b>${l[k]}</b> ${T.key[k]}</span>`).join('')}</p></details></li>`;
+  const ba = t.from && t.times > 1 ? `<p class="ba">${setsText(t.from)} <span>→</span> ${setsText(t.to)} <small>${T.inTimes(t.times)}</small></p>` : '';
+  const mark = (x) => (x == null ? '' : `<b class="${E.verdict(x)}">${E.verdict(x) === 'even' ? '=' : gapText(x)}</b>`);
+  return `<li class="recd" ${i >= CUT ? 'hidden' : ''}><details><summary>${figure(l.id, l.title, 'small')}<div><h3>${esc(l.title)}</h3><p class="state ${t.kind}">${T.word[t.kind](t)}</p>${ba}${go}</div>${trendArrow(t.kind)}</summary>
+    <ul class="hist">${h.slice(-10).reverse().map((o) => `<li><span>${esc(date(o.time, { weekday: 'short', day: 'numeric', month: 'short' }))}</span><span>${setText(o.best)}</span>${mark(o.gap)}</li>`).join('')}</ul></details></li>`;
 }
 const moreButtons = () => document.querySelectorAll('[data-all]').forEach((b) => (b.onclick = () => { document.querySelectorAll(`.${b.dataset.all}[hidden]`).forEach((x) => (x.hidden = false)); b.remove(); }));
 function grownSection(list) {

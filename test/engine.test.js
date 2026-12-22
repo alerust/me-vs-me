@@ -136,6 +136,27 @@ test('the app speaks the language the person uses Hevy in', async () => {
   assert.equal(hevyLang(w('Bench Press (Barbell)', 'Seated Cable Row', 'Bicep Curl (Cable)')), 'en');
   assert.equal(hevyLang(w('My stretch')), null);
 });
+test('history starts again after a reset, with the gap against the time before', () => {
+  const s = E.toSessions([work(0, [lift('p', set(60, 8))]), work(7, [lift('p', set(60, 9))]), work(14, [lift('p', set(100, 8))]), work(21, [lift('p', set(100, 9))])]);
+  const h = E.history(s, 'p');
+  assert.deepEqual(h.map((o) => o.best.w), [100, 100]);
+  assert.equal(h[0].gap, null); near(h[1].gap, 1);
+});
+test('progress compares the best set a few times ago with the best set now', () => {
+  const run = (...w) => E.progress(E.toSessions(w.map(([kg, r], i) => work(i * 7, [lift('p', set(kg, r), set(kg, r))]))), 'p');
+  assert.equal(run([90, 8], [90, 9], [90, 10], [92.5, 8]).kind, 'up', 'double progression');
+  assert.equal(run([45, 30], [45, 25], [45, 20]).kind, 'down');
+  assert.equal(run([60, 8], [60, 8], [60, 8], [60, 8]).kind, 'flat');
+  assert.equal(run([60, 8], [60, 10], [60, 7], [60, 8]).kind, 'mixed');
+  assert.equal(run([60, 8], [60, 8], [60, 8], [60, 8]).run, 3);
+});
+test('a heavier weight with fewer reps is not a losing streak: next time is one more rep', () => {
+  const w = (d, kg, r, back) => work(d, [lift('sh', set(kg, r), set(kg, r), set(kg, r), set(back[0], back[1]))]);
+  const s = E.toSessions([w(0, 80, 12, [50, 30]), w(7, 90, 12, [50, 50]), w(14, 90, 12, [50, 30]), w(21, 95, 8, [55, 20])]);
+  const g = E.target(s, 'sh');
+  assert.equal(g.pick.kind, 'rep');
+  assert.deepEqual([g.pick.w, ...g.pick.reps], [95, 9, 8, 8]);
+});
 test('a bar only goes up by a pair of plates', () => {
   const s = E.toSessions([0, 7, 14, 21].map((d, i) => work(d, [lift('wrist', set([30, 48.5, 50, 50][i], 12))])));
   assert.equal(E.target(s, 'wrist', 75, 2.5, true).pick.w, 52.5);

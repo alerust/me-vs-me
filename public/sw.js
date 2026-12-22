@@ -1,5 +1,5 @@
 // Opens without signal. Always tries the network first, so nobody is stuck on an old version.
-const CACHE = 'mvm-6', SHELL = ['./', 'app.css', 'js/app.js', 'js/engine.js', 'js/demo.js', 'js/i18n.js', 'js/stage.js', 'js/figures.js', 'fonts/archivo-wide.woff2', 'fonts/archivo-latin.woff2', 'icon.svg', 'privacy.html'];
+const CACHE = 'mvm-8', SHELL = ['./', 'app.css', 'js/app.js', 'js/engine.js', 'js/demo.js', 'js/i18n.js', 'js/stage.js', 'js/figures.js', 'fonts/archivo-wide.woff2', 'fonts/archivo-latin.woff2', 'icon.svg', 'privacy.html'];
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); });
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x !== CACHE).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {
