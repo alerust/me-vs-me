@@ -160,5 +160,14 @@ const it = {
   connectedAs: (u) => `Collegato come ${u}`, shareOf: (a, b) => `${a} esercizi vinti su ${b}`,
 };
 export const LANGS = { en, it };
+/** Hevy names its exercises in the language the person uses Hevy in, so their workouts say which language they want. */
+export function hevyLang(workouts) {
+  let it = 0, en = 0;
+  for (const w of workouts.slice(-30)) for (const e of w.exercises) {
+    if (/\((bilanciere|manubri[oi]?|macchina|cavo|multipower|corpo libero)\)|\b(panca|rematore|alzate|stacco|croci|scrollat|tricipiti|bicipiti|polpacci)\b/i.test(e.title)) it++;
+    else if (/\((barbell|dumbbell|machine|cable|smith machine|bodyweight)\)|\b(bench press|row|raise|deadlift|fly|shrug|triceps|biceps|calf)\b/i.test(e.title)) en++;
+  }
+  return it + en < 3 ? null : it > en ? 'it' : en > it ? 'en' : null;
+}
 export const pickLang = (saved) => (LANGS[saved] ? saved : /^it\b/i.test(navigator.language || '') ? 'it' : 'en');
 export const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);

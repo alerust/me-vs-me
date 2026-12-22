@@ -1,6 +1,6 @@
 import * as E from './engine.js';
 import { demo } from './demo.js';
-import { LANGS, pickLang, cap } from './i18n.js';
+import { LANGS, pickLang, hevyLang, cap } from './i18n.js';
 import { animate, figureFor } from './figures.js';
 import { drawRoad, drawTrace, drawStory } from './stage.js';
 
@@ -350,6 +350,9 @@ function use(source, workouts) {
   S.workouts = workouts;
   S.sessions = E.toSessions(workouts);
   S.unit = store.get('unit') ?? E.guessUnit(workouts);
+  // Nobody picked a language in the settings: speak the one their Hevy speaks.
+  const l = source !== 'demo' && !store.get('lang') && hevyLang(workouts);
+  if (l && l !== S.lang) { S.lang = l; T = LANGS[l]; chrome(); }
   S.idx = S.sessions.length - 1;
   S.mode = 'last';
   // Start on a workout that has a race to show.

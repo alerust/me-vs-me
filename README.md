@@ -66,7 +66,7 @@ Built with AI assistance (Claude), which the Hevy Labs rules allow. Type: [Archi
 Node 20 or later, nothing to install.
 
 ```bash
-npm test                # 36 tests, including the whole sign-in against a pretend Hevy
+npm test                # 37 tests, including the whole sign-in against a pretend Hevy
 MOCK=1 npm run dev      # http://localhost:3000, with that pretend Hevy
 ```
 

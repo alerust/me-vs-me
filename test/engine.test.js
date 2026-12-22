@@ -129,6 +129,13 @@ test('RPE is kept, and at RPE 10 or failure Next time stays at the weight', () =
   for (const g of [hard, fail]) { assert.ok(g.tough); assert.equal(g.pick.kind, 'rep'); assert.equal(g.alt, null); assert.equal(g.pick.w, 50); }
   assert.equal(hard.rpe, 10);
 });
+test('the app speaks the language the person uses Hevy in', async () => {
+  const { hevyLang } = await import('../public/js/i18n.js');
+  const w = (...t) => [{ exercises: t.map((title) => ({ title })) }];
+  assert.equal(hevyLang(w('Panca Piana (Bilanciere)', 'Rematore al Cavo da Seduto', 'Curl Bicipiti (Cavo)')), 'it');
+  assert.equal(hevyLang(w('Bench Press (Barbell)', 'Seated Cable Row', 'Bicep Curl (Cable)')), 'en');
+  assert.equal(hevyLang(w('My stretch')), null);
+});
 test('a bar only goes up by a pair of plates', () => {
   const s = E.toSessions([0, 7, 14, 21].map((d, i) => work(d, [lift('wrist', set([30, 48.5, 50, 50][i], 12))])));
   assert.equal(E.target(s, 'wrist', 75, 2.5, true).pick.w, 52.5);
