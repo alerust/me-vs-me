@@ -30,6 +30,7 @@ const en = {
   nextTitle: 'What to beat', nextText: 'Do this and the lift is yours. Same scoring as the race.',
   probably: 'Probably next', lastDone: (d) => `Last done ${d}`,
   pick: { rep: 'One more rep', up: 'Go heavier', hold: 'Match last time' },
+  tough: (r) => `Stay at this weight: last time you hit ${r ? `RPE ${r}` : 'failure'}`,
   or: 'or', lastWas: 'Last time', against: 'Against', tick: 'Beaten', ticked: (a, b) => `${a} of ${b} beaten`,
   clear: 'Start over', care: 'Targets are arithmetic, not coaching. If form goes, stop there.',
   nowTitle: (n) => (n === 1 ? '1 lift is growing.' : `${n} lifts are growing.`), nowNone: 'Holding steady.',
@@ -67,6 +68,7 @@ const en = {
   unit: 'Weight', body: 'Body weight', bodyText: 'Only used for weighted and assisted pull-ups and dips. It stays on this device.', lang: 'Language',
   how: 'How it is scored',
   howList: [
+    'If last time you logged RPE 10 or a set to failure, Next time will not send you heavier: make that weight easier first.',
     'The gap is in reps. Same weight: the difference in reps. Different weight: your set is converted into reps at last time’s weight with the Epley formula.',
     'Going up a weight step counts as 1.5 reps on top, and going back down takes them off. So 92.5 kg × 8 after 90 kg × 10 is a step forward: that is how you progress, reach the top of your range, add weight, start again lower.',
     'An extra set is worth 1 rep, a missed set costs 1. One set can never swing the race by more than 3.',
@@ -108,6 +110,7 @@ const it = {
   nextTitle: 'Cosa devi battere', nextText: 'Fai questo e l’esercizio è tuo. Stesso punteggio della gara.',
   probably: 'Probabile prossimo', lastDone: (d) => `Ultima volta ${d}`,
   pick: { rep: 'Una ripetizione in più', up: 'Sali di carico', hold: 'Pareggia l’ultima volta' },
+  tough: (r) => `Resta su questo peso: l’ultima volta eri ${r ? `a RPE ${r}` : 'a cedimento'}`,
   or: 'oppure', lastWas: 'Ultima volta', against: 'Contro', tick: 'Battuto', ticked: (a, b) => `${a} su ${b} battuti`,
   clear: 'Ricomincia', care: 'Gli obiettivi sono calcoli, non un coach. Se perdi la tecnica, fermati lì.',
   nowTitle: (n) => (n === 1 ? '1 esercizio in crescita.' : `${n} esercizi in crescita.`), nowNone: 'Stai tenendo il livello.',
@@ -145,6 +148,7 @@ const it = {
   unit: 'Peso', body: 'Peso corporeo', bodyText: 'Serve solo per trazioni e dip zavorrate o assistite. Resta su questo dispositivo.', lang: 'Lingua',
   how: 'Come si calcola',
   howList: [
+    'Se l’ultima volta eri a RPE 10 o hai segnato una serie a cedimento, Prossima volta non ti fa salire di peso: prima rendi più comodo quel carico.',
     'Il distacco è in ripetizioni. Stesso peso: la differenza di ripetizioni. Peso diverso: la tua serie viene convertita in ripetizioni al peso dell’altra volta con la formula di Epley.',
     'Salire di peso vale 1,5 ripetizioni in più, tornare indietro le toglie. Così 92,5 kg × 8 dopo 90 kg × 10 conta come un passo avanti: è la progressione classica, arrivi in cima al range, sali di peso e riparti più in basso.',
     'Una serie in più vale 1 ripetizione, una in meno ne toglie 1. Una singola serie non sposta mai la gara di più di 3.',

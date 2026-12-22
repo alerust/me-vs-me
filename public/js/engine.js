@@ -34,6 +34,7 @@ export function slim(w) {
         r: num(s.reps),
         s: num(s.duration_seconds),
         d: num(s.distance_meters),
+        e: num(s.rpe),
       })),
     })),
   };
@@ -292,6 +293,8 @@ export function target(sessions, id, bw = 75, unitStep = 2.5, plates = false) {
   const low = Math.min(...main.map((s) => s.r));
   const weak = main.findIndex((s) => s.r === low);
   const rep = { kind: 'rep', w: logged, reps: main.map((s, i) => s.r + (i === weak ? 1 : 0)), at: weak };
+  // At RPE 10, or a set logged as failure, there was nothing left: make this weight easier before going heavier.
+  const tough = main.some((s) => s.e >= 10 || s.t === 'failure'), rpe = Math.max(0, ...main.map((s) => s.e ?? 0)) || null;
 
   const tops = past.map((o) => {
     const u = usable(o.lift, bw);
@@ -320,7 +323,7 @@ export function target(sessions, id, bw = 75, unitStep = 2.5, plates = false) {
     // Below it, the heavier option has to be as strong on its own, so it never invites a sloppy jump.
     const top2 = low >= at, w2 = assisted ? Math.max(0, logged - step) : logged + step, load2 = loadOf(id, { w: w2 }, bw);
     const plain = (a, b) => 30 * (e1(a.load, a.r) / b.load - 1) - b.r;
-    if (load2 > top && low > 3) // after heavy singles and triples, no nudge towards a new max
+    if (load2 > top && low > 3 && !tough) // after heavy singles and triples, no nudge towards a new max
       // Never more than four reps below today: 12 → 8 after a step is double progression, 12 → 4 is a different exercise.
       for (let r = Math.min(low, Math.max(5, low - 4)); r <= low + 1; r++) {
         const gain = main.reduce((s, x) => s + (top2 ? repGap({ load: load2, r }, x) : plain({ load: load2, r }, x)), 0);
@@ -330,7 +333,7 @@ export function target(sessions, id, bw = 75, unitStep = 2.5, plates = false) {
   const stuck = tops.length >= 5 && tops.slice(0, 5).every((t) => t.w === tops[0].w) && low > at + 3;
   const hold = { kind: 'hold', w: logged, reps: main.map((s) => s.r) };
   const pick = losing ? hold : up && low >= at && !stuck ? up : rep;
-  return { ...base, status: 'ok', weighted, pick, alt: losing ? null : pick === up ? rep : stuck ? null : up, moveAt: moveAt && at };
+  return { ...base, status: 'ok', weighted, tough, rpe, pick, alt: losing ? null : pick === up ? rep : stuck ? null : up, moveAt: moveAt && at };
 }
 
 /** kg or lb? People who lift in pounds have kg values that only look round once converted. */

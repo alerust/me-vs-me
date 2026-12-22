@@ -121,6 +121,14 @@ test('each lift gets its own movement and its own equipment, by id, by name and 
   assert.equal(figureFor('059E835D', 'Lento in Avanti (Macchina a Dischi)'), 'press/plates');
   for (const [name, k] of [['Leg Press 45', 'legpress/plates'], ['Panca Piana (Bilanciere)', 'bench/bb'], ['Panca Piana (Manubri)', 'bench/db'], ['Trazioni', 'pullup/body'], ['My Romanian Deadlift', 'hinge/bb'], ['Alzate Laterali (Cavo)', 'lateral/cable'], ['Alzate Laterali (Macchina)', 'lateral/stack'], ['Curl Scott (Macchina)', 'preacher/stack'], ['Rematore al Cavo', 'cablerow/cable'], ['Yoga', null]]) assert.equal(figureFor('custom', name), k, name);
 });
+test('RPE is kept, and at RPE 10 or failure Next time stays at the weight', () => {
+  assert.equal(E.slim({ id: 1, title: 'x', start_time: '2026-12-01T10:00:00Z', exercises: [{ exercise_template_id: 'a', title: 'a', sets: [{ type: 'normal', weight_kg: 50, reps: 8, rpe: 9.5 }] }] }).exercises[0].sets[0].e, 9.5);
+  const at = (rpe, t = 'normal') => E.toSessions([0, 7, 14].map((d) => work(d, [lift('row', ...[1, 2, 3].map(() => ({ t, w: 50, r: 12, s: null, d: null, e: rpe })))])));
+  const easy = E.target(at(9.5), 'row'), hard = E.target(at(10), 'row'), fail = E.target(at(null, 'failure'), 'row');
+  assert.ok(easy.pick.kind === 'up' || easy.alt?.kind === 'up', 'RPE 9.5 can still go heavier');
+  for (const g of [hard, fail]) { assert.ok(g.tough); assert.equal(g.pick.kind, 'rep'); assert.equal(g.alt, null); assert.equal(g.pick.w, 50); }
+  assert.equal(hard.rpe, 10);
+});
 test('a bar only goes up by a pair of plates', () => {
   const s = E.toSessions([0, 7, 14, 21].map((d, i) => work(d, [lift('wrist', set([30, 48.5, 50, 50][i], 12))])));
   assert.equal(E.target(s, 'wrist', 75, 2.5, true).pick.w, 52.5);
